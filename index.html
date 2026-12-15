@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grove: SQE FLK1 & FLK2 Recall</title>
-<meta name="claude:search" content="A pixel-art study app for memorising SQE FLK1 and FLK2 law notes. Pick sections, then work through recall cards with highlighted key terms, mnemonics, worked examples and number drills on deadlines, thresholds and money limits. Spaced repetition with fill-the-gap cards, number drills and deadline-counting practice, plus a tough-points report.">
+<meta name="claude:search" content="A pixel-art study app for memorising SQE FLK1 and FLK2 law notes. Pick sections, then work through recall cards with highlighted key terms, mnemonics, worked examples and number drills on deadlines, thresholds and money limits. Spaced repetition with fill-the-gap cards, number drills and deadline-counting practice, plus a 2,166-question SQE quiz with Leitner spaced repetition, bookmarks and an errors report.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -247,6 +247,17 @@ main{max-width:860px;margin:0 auto;padding:calc(var(--topH,110px) + 22px) max(4v
 body.studying #study{position:static;width:auto;max-height:none;border-radius:18px;padding:clamp(16px,3vw,26px)}
 .meter{display:block}
 
+
+/* quiz */
+.qopts{display:grid;gap:10px;margin-top:16px}
+.qopt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:12px 14px;min-height:52px;font-size:16.5px;line-height:1.45;width:100%}
+button.qopt:hover{border-color:var(--pine2)}
+.qopt.sel{border-color:var(--gold);background:var(--goldbg)}
+.qopt.right{background:light-dark(#dcf3e3,#173d27);border-color:var(--ok)}
+.qopt.wrong{background:light-dark(#fde2e0,#4a1d1a);border-color:var(--bad)}
+.qopt:disabled{cursor:default;color:inherit}
+#quizCfg .chip{padding:8px 12px}
+details.cx summary{cursor:pointer}
 </style>
 
 <body>
@@ -261,12 +272,14 @@ body.studying #study{position:static;width:auto;max-height:none;border-radius:18
   <div id="setup" class="dock">
     <button class="go" id="start">Start</button>
     <p class="pill" id="poolTxt"></p>
-    <div class="row" style="justify-content:center"><button class="pillbtn" data-open="custom">Customise</button><button class="pillbtn" data-open="report" id="openReport">Tough points <span id="toughN"></span></button></div>
+    <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="pillbtn" data-open="custom">Customise</button><button class="pillbtn" data-open="bookmarks" id="openBookmarks">★ Bookmarks <span id="bmN"></span></button><button class="pillbtn" data-open="report" id="openReport">Errors <span id="toughN"></span></button></div>
   </div>
   <section id="custom" class="sheet hidden">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">Customise</h2><button class="go" style="font-size:16px;padding:8px 18px;min-height:44px" data-close="custom">Done</button></div>
     <div class="lbl">How do you want to practise?</div>
     <div class="seg" id="modes"></div>
+    <div id="quizCfg" class="hidden"></div>
+    <div id="cardCfg">
     <div class="lbl">Focus</div>
     <div class="seg" id="filters"></div>
     <div class="row" style="justify-content:space-between;margin-top:6px">
@@ -274,7 +287,9 @@ body.studying #study{position:static;width:auto;max-height:none;border-radius:18
       <div class="row"><button class="ghost" id="selF1">FLK1</button><button class="ghost" id="selF2">FLK2</button><button class="ghost" id="selAll">All</button><button class="ghost" id="selNone">Clear</button></div>
     </div>
     <div id="subjects"></div>
+    </div>
   </section>
+  <section id="bookmarks" class="sheet hidden"></section>
   <section id="report" class="sheet hidden"></section>
   <section id="study" class="hidden"></section>
 </main>
@@ -446,8 +461,12 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const LS='grove-v1';
 let S={v:1,t:0,srs:{},pts:0,trees:[],sess:0,streak:0,last:'',rev:0,diff:{}};
 try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x&&x.v===1)S=x}catch(e){}
-let ui={mode:'gaps',filter:'all',sel:new Set()};
-try{const u=JSON.parse(localStorage.getItem(LS+'-ui3')||'null');if(u){if(!['gaps','drill','time','tax'].includes(u.mode))u.mode='gaps';if(u.filter==='nums')u.filter='all';ui.mode=u.mode||ui.mode;ui.filter=u.filter||ui.filter;ui.sel=new Set(u.sel||[]);if(u.ctab)ui.ctab=u.ctab;if(u.wtc!=null)ui.wtc=u.wtc}}catch(e){}
+let ui={mode:'gaps',filter:'all',sel:new Set(),q:{style:'srs',count:20,paper:'all',pool:'all',feedback:'each',bmOnly:false,subjects:[],providers:[]}};
+try{const u=JSON.parse(localStorage.getItem(LS+'-ui3')||'null');if(u){if(!['gaps','drill','time','tax','quiz'].includes(u.mode))u.mode='gaps';if(u.filter==='nums')u.filter='all';ui.mode=u.mode||ui.mode;ui.filter=u.filter||ui.filter;ui.sel=new Set(u.sel||[]);if(u.ctab)ui.ctab=u.ctab;if(u.wtc!=null)ui.wtc=u.wtc;if(u.q&&typeof u.q==='object')ui.q={...ui.q,...u.q}}}catch(e){}
+if(!Array.isArray(ui.q.subjects)||!ui.q.subjects.length)ui.q.subjects=['Business Law and Practice','Contract Law','Dispute Resolution','Legal System of England and Wales; Constitutional and Administrative Law (including EU law)','Legal Services','Professional Conduct','Tort Law','Criminal Law','Criminal Practice','Land Law','Property Practice','Solicitors Accounts','Trusts Law','Wills and the Administration of Estates'];
+if(!Array.isArray(ui.q.providers)||!ui.q.providers.length)ui.q.providers=['QLTS','ReviseSQE','SRA','The100','BOO'];
+if(!['srs','practice','exam','revenge'].includes(ui.q.style))ui.q.style='srs';
+if(![10,20,30,50,90].includes(+ui.q.count))ui.q.count=20;
 const ORIG={};CARDS.forEach(c=>ORIG[c.id]={t:c.t,r:c.r,m:c.m,e:c.e});
 function applyEdits(){CARDS.forEach(c=>{const o=ORIG[c.id],x=(S.ce||{})[c.id]||{};['t','r','m','e'].forEach(k=>c[k]=x[k]!=null?x[k]:o[k])})}
 applyEdits();
@@ -995,9 +1014,325 @@ function txAdvance(){
   award(q.c,ok?2:1,ok?2:0);tick();qi++;showCard();
 }
 
+
+/* ---------- quiz: SQE question bank (ported from Ninja Dojo, minus tower/gold/heroes) ---------- */
+const QSUBJ1=['Business Law and Practice','Contract Law','Dispute Resolution','Legal System of England and Wales; Constitutional and Administrative Law (including EU law)','Legal Services','Professional Conduct','Tort Law'];
+const QSUBJ2=['Criminal Law','Criminal Practice','Land Law','Property Practice','Solicitors Accounts','Trusts Law','Wills and the Administration of Estates'];
+const QSHORT={'Business Law and Practice':'Business','Contract Law':'Contract','Legal System of England and Wales; Constitutional and Administrative Law (including EU law)':'Legal System & Constitutional','Tort Law':'Tort','Trusts Law':'Trusts','Wills and the Administration of Estates':'Wills & Estates'};
+const QPROVS=['QLTS','ReviseSQE','SRA','The100','BOO'];
+const QINT={1:1,2:3,3:7,4:14,5:30};
+let QB=null,QBYID=null,QBPromise=null,QBError=null;
+const QBANK_FILES=['qbank1.js','qbank2.js','qbank3.js','qbank4.js'];
+function assembleQBank(){
+  const meta=window.QBANK_META,parts=window.QBANK_PARTS;
+  if(!meta||!parts||parts.length<QBANK_FILES.length||parts.some(x=>!Array.isArray(x)))return null;
+  const rows=parts.flat();
+  QB=rows.map(r=>({id:r[0],mock:meta.mocks[r[1]][0],mockName:meta.mocks[r[1]][1],provider:meta.mocks[r[1]][2],n:r[2],paper:'FLK'+r[3],subject:meta.subjects[r[4]],correct:'ABCDE'[r[5]],stem:r[6],options:Object.fromEntries(r[7].map((v,i)=>['ABCDE'[i],v])),expl:r[8],tagUnsure:!!r[9]}));
+  QBYID=Object.fromEntries(QB.map(q=>[q.id,q]));
+  return QB;
+}
+function loadQBank(){
+  if(QB)return Promise.resolve(QB);
+  if(assembleQBank())return Promise.resolve(QB);
+  if(QBPromise)return QBPromise;
+  QBError=null;
+  QBPromise=Promise.all(QBANK_FILES.map(src=>new Promise((resolve,reject)=>{
+    const sc=document.createElement('script');sc.src=src;sc.async=true;
+    sc.onload=()=>resolve(src);sc.onerror=()=>reject(new Error(src));document.head.appendChild(sc);
+  }))).then(()=>{const qb=assembleQBank();if(!qb)throw new Error('incomplete');return qb})
+  .catch(err=>{QBPromise=null;QBError=err;throw err});
+  return QBPromise;
+}
+function ensureQBank(){
+  if(QB)return QB;
+  if(assembleQBank())return QB;
+  loadQBank().catch(()=>{});
+  return null;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qloadretry]');if(!b)return;QBError=null;loadQBank().then(()=>{renderQuizCfg();renderBookmarks()}).catch(()=>{renderQuizCfg();renderBookmarks()})});
+function qBankLoadingHTML(){
+  return QBError?'<p class="lede">Could not load the question bank ('+esc(QBError.message)+'). Check your connection, then <button class="go" data-qloadretry="1" style="font-size:15px;padding:8px 16px;min-height:40px">Retry</button></p>'
+    :'<p class="lede" aria-live="polite">Loading question bank…</p>';
+}
+const qSt=id=>(S.qz&&S.qz[id])||null;
+const isQBm=id=>!!(S.qbm&&S.qbm[id]);
+const isQuar=id=>!!(S.qquar&&S.qquar[id]);
+const qDue=id=>{const s=qSt(id);return !!s&&s.d<=Date.now()};
+const qMissed=id=>{const s=qSt(id);return !!s&&s.l===0};
+function bmCount(){return Object.keys(S.bm||{}).length+Object.keys(S.qbm||{}).length}
+function updateBmBadge(){const el=document.getElementById('bmN');if(el)el.textContent=bmCount()?'('+bmCount()+')':''}
+function toggleQBm(id){S.qbm=S.qbm||{};if(S.qbm[id])delete S.qbm[id];else S.qbm[id]=1;persist();updateBmBadge();toast(S.qbm[id]?'Bookmarked. Find it under Bookmarks.':'Bookmark removed');return !!S.qbm[id]}
+const qParas=t=>String(t).split(/\n{2,}/).map(p=>'<p class="rp">'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
+function quizEligible(){
+  if(!ensureQBank())return[];const c=ui.q;
+  return QB.filter(q=>c.subjects.includes(q.subject)&&c.providers.includes(q.provider)&&(c.paper==='all'||q.paper===c.paper)&&(!c.bmOnly||isQBm(q.id))&&!isQuar(q.id));
+}
+function quizPool(){
+  const c=ui.q,el=quizEligible();
+  if(c.style==='revenge')return shuffle(el.filter(q=>qMissed(q.id)));
+  if(c.style==='practice'){
+    if(c.pool==='new')return shuffle(el.filter(q=>!qSt(q.id)));
+    if(c.pool==='missed')return shuffle(el.filter(q=>qMissed(q.id)));
+    if(c.pool==='due')return shuffle(el.filter(q=>qDue(q.id)));
+    return shuffle(el);
+  }
+  if(c.style==='srs'){
+    const due=el.filter(q=>qDue(q.id)).sort((a,b)=>qSt(a.id).d-qSt(b.id).d||qSt(a.id).b-qSt(b.id).b);
+    const fresh=shuffle(el.filter(q=>!qSt(q.id)));
+    const later=el.filter(q=>qSt(q.id)&&!qDue(q.id)).sort((a,b)=>qSt(a.id).d-qSt(b.id).d);
+    return[...due,...fresh,...later];
+  }
+  return shuffle(el); // exam
+}
+function quizStats(){
+  if(!ensureQBank())return{seen:0,r:0,w:0,due:0,missed:0,bySubj:{},total:0};let seen=0,r=0,w=0,due=0,missed=0;const bySubj={};
+  QB.forEach(q=>{const s=qSt(q.id);if(!s)return;seen++;r+=s.r||0;w+=s.w||0;if(qDue(q.id))due++;if(s.l===0)missed++;
+    const b=bySubj[q.subject]=bySubj[q.subject]||{r:0,w:0};b.r+=s.r||0;b.w+=s.w||0});
+  return{seen,r,w,due,missed,bySubj,total:QB.length};
+}
+function qSeg(arr,val,attr){return '<div class="seg" style="margin-bottom:8px">'+arr.map(a=>'<button data-'+attr+'="'+a[0]+'" aria-pressed="'+(String(val)===String(a[0]))+'">'+esc(a[1])+(a[2]?'<small>'+esc(a[2])+'</small>':'')+'</button>').join('')+'</div>'}
+function renderQuizCfg(){
+  const el=document.getElementById('quizCfg');if(!el)return;if(!ensureQBank()){el.innerHTML=qBankLoadingHTML();loadQBank().then(()=>renderQuizCfg()).catch(()=>renderQuizCfg());return}const c=ui.q,st=quizStats();
+  const subjCount=s=>QB.filter(q=>q.subject===s&&!isQuar(q.id)).length;
+  const provCount=p=>QB.filter(q=>q.provider===p&&!isQuar(q.id)).length;
+  const chip=(attr,v,label,n,on)=>'<button class="chip" data-'+attr+'="'+esc(v)+'" aria-pressed="'+on+'" title="'+esc(v)+'"><span>'+esc(label)+'</span><span class="due">'+n+' Qs</span></button>';
+  const quarIds=Object.keys(S.qquar||{}).filter(id=>QBYID[id]);
+  const acc=(st.r+st.w)?Math.round(st.r/(st.r+st.w)*100)+'%':'—';
+  const subjAcc=Object.entries(st.bySubj).sort((a,b)=>(b[1].r+b[1].w)-(a[1].r+a[1].w)).map(([s,v])=>'<div class="txdone"><span>'+esc(QSHORT[s]||s)+'</span><b>'+v.r+'/'+(v.r+v.w)+' · '+Math.round(v.r/(v.r+v.w)*100)+'%</b></div>').join('');
+  el.innerHTML=
+   '<div class="lbl">Quiz style</div>'
+  +qSeg([['srs','SRS','Leitner boxes, due first'],['practice','Practice','your pick of pool'],['exam','Exam','timed, marked at the end'],['revenge','Revenge','questions you last got wrong']],c.style,'qstyle')
+  +'<div class="lbl">Questions</div>'
+  +qSeg([[10,'10'],[20,'20'],[30,'30'],[50,'50'],[90,'90 · full paper']],c.count,'qcount')
+  +'<div class="lbl">Paper</div>'
+  +qSeg([['all','FLK1 + FLK2'],['FLK1','FLK1 only'],['FLK2','FLK2 only']],c.paper,'qpaper')
+  +(c.style==='practice'
+    ?'<div class="lbl">Pool</div>'+qSeg([['all','All'],['new','New only'],['missed','Missed last time'],['due','Due now']],c.pool,'qpool')
+     +'<div class="lbl">Feedback</div>'+qSeg([['each','After each question'],['end','At the end']],c.feedback,'qfb')
+    :c.style==='exam'?'<p class="mini" style="white-space:normal">Timed at 1.7 minutes per question ('+Math.round(c.count*1.7)+' minutes for '+c.count+'). No marking until you finish or time runs out. Flag and guess-mark as you go.</p>'
+    :c.style==='srs'?'<p class="mini" style="white-space:normal">Due questions first, then new ones. Right moves up a Leitner box (1, 3, 7, 14, 30 days); wrong goes back to box 1, due straight away. Guessed or flagged answers stay put and come back today. Ask for more than are due or new and the soonest upcoming fill the rest.</p>'
+    :'<p class="mini" style="white-space:normal">Every question whose last attempt was wrong, from your picked subjects and providers.</p>')
+  +'<div class="row" style="justify-content:space-between"><div class="lbl" style="margin:0">Subjects</div><button class="ghost" data-qallsubj="1">All subjects</button></div>'
+  +'<div class="lbl flkh">FLK1</div><div class="chips">'+QSUBJ1.map(s=>chip('qsubj',s,QSHORT[s]||s,subjCount(s),c.subjects.includes(s))).join('')+'</div>'
+  +'<div class="lbl flkh">FLK2</div><div class="chips">'+QSUBJ2.map(s=>chip('qsubj',s,QSHORT[s]||s,subjCount(s),c.subjects.includes(s))).join('')+'</div>'
+  +'<p class="mini" style="white-space:normal">Professional Conduct questions sit in both papers; the Paper pick above narrows them.</p>'
+  +'<div class="row" style="justify-content:space-between"><div class="lbl" style="margin:0">Providers</div><button class="ghost" data-qallprov="1">All providers</button></div>'
+  +'<div class="chips">'+QPROVS.map(p=>chip('qprov',p,p,provCount(p),c.providers.includes(p))).join('')+'</div>'
+  +'<div class="row" style="margin-top:12px"><button class="tog" data-qbmonly="1" aria-pressed="'+!!c.bmOnly+'">★ Bookmarked only ('+Object.keys(S.qbm||{}).length+')</button></div>'
+  +'<div class="sec"><div class="lbl">Quiz stats</div>'
+  +'<p class="mini" style="white-space:normal;margin:0">'+st.seen+' of '+st.total+' questions seen · '+acc+' correct overall ('+st.r+' right, '+st.w+' wrong) · '+st.due+' due now · '+st.missed+' missed last time · '+Object.keys(S.qbm||{}).length+' bookmarked · '+quarIds.length+' quarantined</p>'
+  +(subjAcc?'<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Accuracy by subject</summary>'+subjAcc+'</details>':'')
+  +'</div>'
+  +'<div class="sec"><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, quarantine) also syncs with your Grove progress. Download a backup, or restore one — a Ninja Dojo backup works too.</p>'
+  +'<div class="row"><button class="ghost" data-qexp="1">Download quiz backup</button><button class="ghost" data-qimp="1">Restore backup</button><input type="file" id="qfile" accept="application/json,.json" hidden></div></div>'
+  +(quarIds.length?'<div class="sec"><div class="lbl">Quarantine ('+quarIds.length+')</div><p class="mini" style="white-space:normal;margin:0 0 8px">Reported questions stay out of every quiz until you restore them.</p><ul class="bml">'
+    +quarIds.map(id=>{const q=QBYID[id],x=S.qquar[id];return '<li><div class="t">'+esc(QSHORT[q.subject]||q.subject)+' · '+esc(q.mockName)+' Q'+q.n+'</div><div class="mini" style="white-space:normal">'+esc(q.stem.split(/\n{2,}/).slice(-1)[0].slice(0,160))+'</div>'+(x&&x.reason?'<div class="mini" style="white-space:normal">Reported: '+esc(x.reason)+(x.note?' — '+esc(x.note):'')+'</div>':'')+'<div class="row" style="margin-top:6px"><button class="ghost" data-qrestore="'+esc(id)+'">Restore</button></div></li>'}).join('')+'</ul></div>':'');
+}
+document.getElementById('quizCfg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const c=ui.q,d=b.dataset;
+  if(d.qstyle)c.style=d.qstyle;
+  else if(d.qcount)c.count=+d.qcount;
+  else if(d.qpaper)c.paper=d.qpaper;
+  else if(d.qpool)c.pool=d.qpool;
+  else if(d.qfb)c.feedback=d.qfb;
+  else if(d.qsubj)c.subjects=c.subjects.includes(d.qsubj)?c.subjects.filter(x=>x!==d.qsubj):[...c.subjects,d.qsubj];
+  else if(d.qprov)c.providers=c.providers.includes(d.qprov)?c.providers.filter(x=>x!==d.qprov):[...c.providers,d.qprov];
+  else if(d.qallsubj)c.subjects=[...QSUBJ1,...QSUBJ2];
+  else if(d.qallprov)c.providers=[...QPROVS];
+  else if(d.qbmonly)c.bmOnly=!c.bmOnly;
+  else if(d.qrestore){delete S.qquar[d.qrestore];persist();toast('Question restored');renderSetup();return}
+  else if(d.qexp){exportQuizBackup();return}
+  else if(d.qimp){const f=document.getElementById('qfile');if(f)f.click();return}
+  else return;
+  saveUi();renderSetup();
+});
+document.getElementById('quizCfg').addEventListener('change',e=>{
+  if(e.target.id!=='qfile')return;const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>importQuizBackup(r.result);r.onerror=()=>toast('Could not read that file');r.readAsText(f);
+});
+async function exportQuizBackup(){
+  const data=JSON.stringify({groveQuiz:1,exported:new Date().toISOString(),qz:S.qz||{},qbm:S.qbm||{},qquar:S.qquar||{}});
+  const filename='grove-quiz-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  try{const dl=await claude.use('downloads');if(dl){await dl.save({filename,data:new TextEncoder().encode(data).buffer});toast('Quiz backup downloaded');return}}catch(e){if(e&&e.code==='declined'){toast('Download cancelled');return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Quiz backup downloaded');
+}
+function importQuizBackup(text){
+  let x;try{x=JSON.parse(text)}catch(e){toast('That file is not a quiz backup');return}
+  if(!ensureQBank()){toast('Loading question bank…');loadQBank().then(()=>importQuizBackup(text)).catch(()=>toast('Could not load the question bank'));return}
+  const srcQz=x.qz||x.q,srcBm=x.qbm||x.bm,srcQuar=x.qquar||x.quar;
+  if(!srcQz&&!srcBm&&!srcQuar){toast('No quiz progress found in that file');return}
+  if(!confirm('Restore this backup? It replaces your current quiz boxes, quiz bookmarks and quarantine. Card progress is untouched.'))return;
+  if(srcQz){S.qz={};Object.entries(srcQz).forEach(([id,s])=>{if(QBYID[id]&&s&&typeof s==='object')S.qz[id]={b:+s.b||0,r:+s.r||0,w:+s.w||0,d:+s.d||0,t:+s.t||0,l:s.l?1:0}})}
+  if(srcBm){S.qbm={};Object.keys(srcBm).forEach(id=>{if(QBYID[id]&&srcBm[id])S.qbm[id]=1})}
+  if(srcQuar){S.qquar={};Object.entries(srcQuar).forEach(([id,v])=>{if(QBYID[id]&&v)S.qquar[id]=typeof v==='object'?v:1})}
+  persist();updateBmBadge();renderSetup();toast('Quiz backup restored');
+}
+function startQuiz(ids,style){
+  if(!ensureQBank()){toast('Loading question bank…');loadQBank().then(()=>startQuiz(ids,style)).catch(()=>toast('Could not load the question bank'));return}
+  let list,srcIds=null;
+  if(ids&&ids.length){srcIds=ids;list=ids.map(id=>QBYID[id]).filter(q=>q&&!isQuar(q.id))}
+  else list=quizPool().slice(0,ui.q.count);
+  if(!list.length){toast('No questions match those picks');return}
+  const st=style||ui.q.style;
+  Q=list.map(q=>({quiz:q,c:{id:q.id,s:q.subject,c:q.mockName,t:q.id},picked:null,checked:false,guessed:false,flagged:false,recorded:false,correct:null}));
+  qi=0;
+  sess={n:0,good:0,gr:0,start:S.pts,again:[],quiz:true,style:st,total:Q.length,srcIds,
+    feedback:st==='exam'?'end':st==='practice'&&!ids?ui.q.feedback:'each',
+    startedAt:Date.now(),deadline:st==='exam'?Date.now()+Q.length*1.7*60000:null,timer:null,finished:false,endedEarly:false};
+  ui.mode='quiz';saveUi();
+  setupEl.classList.add('hidden');sheets.forEach(id=>document.getElementById(id).classList.add('hidden'));
+  studyEl.classList.remove('hidden');document.body.classList.add('studying');window.scrollTo(0,0);
+  if(sess.deadline)sess.timer=setInterval(()=>{const el=document.getElementById('qTimer');const left=sess.deadline-Date.now();
+    if(left<=0){finishQuiz(true);return}
+    if(el){el.textContent='⏱ '+fmtClock(left);el.style.color=left<5*60000?'var(--bad)':''}},500);
+  quizShow();
+}
+const fmtClock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function quizProgress(){
+  const answered=Q.filter(x=>x.checked||x.picked).length;
+  const score=sess.feedback==='each'?sess.good+' correct so far':answered+' answered';
+  const timer=sess.deadline?'<span id="qTimer" style="font-weight:700">⏱ '+fmtClock(sess.deadline-Date.now())+'</span>':'';
+  return '<div class="prog"><span>Question '+(qi+1)+' of '+sess.total+' · '+score+' · '+sess.gr+' pts</span>'+timer+'<button class="go" style="font-size:16px;padding:8px 18px;min-height:44px" data-act="qend">End</button></div>'
+   +'<div class="pbar" style="margin-bottom:12px"><i style="width:'+Math.round((qi)/sess.total*100)+'%"></i></div>';
+}
+function quizShow(){
+  const item=Q[qi],q=item.quiz;phase=item.checked?'done':'front';
+  const each=sess.feedback==='each';
+  const opts='ABCDE'.split('').map(L=>{
+    let cls='qopt';
+    if(item.checked){if(L===q.correct)cls+=' right';else if(L===item.picked)cls+=' wrong'}
+    else if(L===item.picked)cls+=' sel';
+    return '<button class="'+cls+'" data-act="qopt" data-l="'+L+'" aria-pressed="'+(item.picked===L)+'"'+(item.checked?' disabled':'')+'><b>'+L+'.</b><span>'+esc(q.options[L])+'</span></button>';
+  }).join('');
+  let h=quizProgress()+'<article class="card"><div class="crumb"><span>'+esc(q.paper)+' · '+esc(QSHORT[q.subject]||q.subject)+' · '+esc(q.mockName)+' Q'+q.n+'</span>'
+   +(q.tagUnsure?' <span class="badge n">subject tag unsure</span>':'')
+   +'<button class="bmk'+(isQBm(q.id)?' on':'')+'" data-act="qbm" aria-label="'+(isQBm(q.id)?'Remove bookmark':'Bookmark this question')+'" title="'+(isQBm(q.id)?'Bookmarked':'Bookmark')+'">'+(isQBm(q.id)?'★':'☆')+'</button></div>'
+   +'<div class="rule" style="margin-top:10px">'+qParas(q.stem)+'</div>'
+   +'<div class="qopts">'+opts+'</div>'
+   +'<div class="row" style="margin-top:12px">'
+   +'<button class="tog" data-act="qguess" aria-pressed="'+item.guessed+'"'+(item.checked?' disabled':'')+'>I guessed this one</button>'
+   +'<button class="tog" data-act="qflag" aria-pressed="'+item.flagged+'"'+(item.checked?' disabled':'')+'>⚑ Flag for review</button>'
+   +'<button class="ghost" data-act="qreport">Report</button></div>';
+  if(item.checked){
+    const s=qSt(q.id);
+    h+='<div class="box '+(item.correct?'hook':'ex')+'"><h3 class="px">'+(item.correct?'Correct':'Incorrect — the answer is '+q.correct)+'</h3>'+qParas(q.expl)
+      +'<p class="mini" style="white-space:normal;margin:8px 0 0">'+esc(item.sched||'')+(s?' Box '+s.b+' of 5.':'')+'</p></div>'
+      +'<div class="row" style="margin-top:14px"><button class="go" data-act="qnext">'+(qi+1<sess.total?'Next question':'See results')+'</button></div><p class="kbd">Keys: space for next, B to bookmark.</p>';
+  }else if(each){
+    h+='<div class="row" style="margin-top:14px"><button class="go" data-act="qcheck"'+(item.picked?'':' disabled')+'>Check answer</button></div><p class="kbd">Keys: A–E to pick, Enter to check, B to bookmark.</p>';
+  }else{
+    h+='<div class="row" style="margin-top:14px">'
+      +(qi>0?'<button class="ghost" data-act="qprev">Previous</button>':'')
+      +(qi+1<sess.total?'<button class="go" data-act="qnext">Next</button>':'')
+      +'<button class="'+(qi+1<sess.total?'ghost':'go')+'" data-act="qfinish">Finish '+(sess.style==='exam'?'exam':'practice')+'</button></div>'
+      +'<p class="kbd">Keys: A–E to pick, Enter for next, B to bookmark. '+(sess.style==='exam'?'Marking happens when you finish.':'Feedback comes at the end.')+'</p>';
+  }
+  studyEl.innerHTML=h+'</article>';
+}
+function recordQuiz(item){
+  if(item.recorded||!item.picked)return item.correct;
+  const q=item.quiz,correct=item.picked===q.correct,now=Date.now();
+  const sod=new Date(now);sod.setHours(0,0,0,0);
+  S.qz=S.qz||{};const s=S.qz[q.id]||{b:0,r:0,w:0,d:0,t:0,l:0};
+  let b,days;
+  if(!correct){s.w++;b=1;days=0;item.sched='Back to box 1: due for review straight away.'}
+  else{s.r++;
+    if(item.guessed||item.flagged){b=Math.max(1,s.b);days=0;item.sched='Kept in box '+b+': due again today, because you '+(item.guessed?'guessed':'flagged')+' it.'}
+    else{b=Math.min(5,Math.max(1,s.b)+1);days=QINT[b];item.sched='Now in box '+b+': next review in '+days+' day'+(days===1?'':'s')+'.'}}
+  s.b=b;s.d=sod.getTime()+days*864e5;s.t=now;s.l=correct?1:0;S.qz[q.id]=s;
+  item.correct=correct;item.recorded=true;
+  sess.n++;if(correct)sess.good++;award(item.c,correct?2:1,correct?2:0);
+  return correct;
+}
+function quizCheck(){
+  const item=Q[qi];if(!item||item.checked)return;
+  if(!item.picked){toast('Pick an answer first');return}
+  item.checked=true;recordQuiz(item);tick();quizShow();
+}
+function finishQuiz(auto){
+  if(!sess||!sess.quiz||sess.finished)return;
+  sess.finished=true;if(sess.timer)clearInterval(sess.timer);
+  if(sess.feedback==='end')Q.forEach(item=>{if(item.picked){item.checked=true;recordQuiz(item)}else item.correct=false});
+  const denom=sess.endedEarly?sess.n:sess.total;
+  const correct=Q.filter(x=>x.correct).length;
+  const pct=denom?Math.round(correct/denom*100):0;
+  const mins=Math.max(1,Math.round((Date.now()-sess.startedAt)/60000));
+  const wrong=Q.filter(x=>(sess.endedEarly?x.checked:true)&&!x.correct);
+  const unanswered=Q.filter(x=>!x.picked).length;
+  const bySubj={};Q.filter(x=>sess.endedEarly?x.checked:true).forEach(x=>{const b=bySubj[x.quiz.subject]=bySubj[x.quiz.subject]||{r:0,n:0};b.n++;if(x.correct)b.r++});
+  S.sess++;dayStreak();persist();renderStats();updateBmBadge();
+  phase='results';
+  studyEl.innerHTML='<div class="sum"><p class="lede" style="margin:0">'+(auto?'Time up. ':'')+esc(sess.style==='exam'?'Exam':sess.style==='srs'?'SRS':sess.style==='revenge'?'Revenge':'Practice')+' complete · '+mins+' min · '+sess.gr+' pts earned</p>'
+   +'<div class="big">'+correct+'/'+denom+'</div><p style="margin:0">'+pct+'% correct'+(unanswered&&!sess.endedEarly?' · '+unanswered+' unanswered (counted wrong, boxes untouched)':'')+(sess.endedEarly?' · ended early, '+sess.n+' answered':'')+'</p>'
+   +'<div style="text-align:left;margin-top:16px">'+Object.entries(bySubj).sort((a,b)=>b[1].n-a[1].n).map(([s,v])=>'<div class="txdone"><span>'+esc(QSHORT[s]||s)+'</span><b>'+v.r+'/'+v.n+'</b></div>').join('')+'</div>'
+   +'<div class="row" style="justify-content:center;margin-top:18px">'
+   +(wrong.length?'<button class="go" data-act="qrevenge">Revenge the '+wrong.length+' wrong</button>':'')
+   +'<button class="ghost" data-act="qagain">Again</button><button class="ghost" data-act="qbookmarks">★ Bookmarks</button><button class="ghost" data-act="qhome">Home</button></div>'
+   +(wrong.length?'<h2 style="text-align:left;margin:22px 0 8px">Review the wrong ones</h2><div style="text-align:left">'
+     +wrong.map(item=>{const q=item.quiz;return '<details class="cx"><summary><span><b>'+esc(QSHORT[q.subject]||q.subject)+'</b> · '+esc(q.mockName)+' Q'+q.n+'</span><small>you: '+(item.picked||'—')+' · answer: '+q.correct+'</small></summary>'
+       +'<div class="rule" style="margin-top:8px">'+qParas(q.stem)+'</div>'
+       +'<div class="qopts">'+'ABCDE'.split('').map(L=>'<div class="qopt'+(L===q.correct?' right':L===item.picked?' wrong':'')+'"><b>'+L+'.</b><span>'+esc(q.options[L])+'</span></div>').join('')+'</div>'
+       +'<div class="box ex"><h3 class="px">Why '+q.correct+'</h3>'+qParas(q.expl)+'</div>'
+       +'<div class="row" style="margin-top:8px"><button class="ghost" data-act="qbmres" data-id="'+esc(q.id)+'">'+(isQBm(q.id)?'★ Bookmarked':'☆ Bookmark')+'</button></div></details>'}).join('')
+     +'</div>':'<p class="lede" style="margin-top:16px">Nothing wrong. The grove approves.</p>')
+   +'</div>';
+  window.scrollTo(0,0);
+}
+function reportQuizQuestion(item){
+  const q=item.quiz;
+  const reason=prompt('Report this question and move it to Quarantine.\n\nReason (e.g. answer key looks wrong, unclear, out of date, typo, duplicate):','');
+  if(reason===null)return;
+  S.qquar=S.qquar||{};S.qquar[q.id]={reason:reason.trim()||'Reported',t:Date.now()};
+  persist();toast('Quarantined. It will not appear in quizzes until restored under Customise.');
+  if(sess&&sess.quiz&&!sess.finished){if(qi+1<sess.total){qi++;quizShow()}else finishQuiz(false)}
+}
+function renderBookmarks(){
+  const el=document.getElementById('bookmarks');if(!ensureQBank()){el.innerHTML='<h2>Bookmarks</h2>'+qBankLoadingHTML();loadQBank().then(()=>renderBookmarks()).catch(()=>renderBookmarks());return}
+  const cards=CARDS.filter(c=>isBm(c.id));
+  const qs=Object.keys(S.qbm||{}).map(id=>QBYID[id]).filter(Boolean);
+  el.innerHTML='<div class="row" style="justify-content:space-between"><h2 style="margin:0">Bookmarks</h2><button class="go" style="font-size:16px;padding:8px 18px;min-height:44px" data-bclose="1">Done</button></div>'
+   +'<p class="lede">'+cards.length+' card'+(cards.length===1?'':'s')+' · '+qs.length+' quiz question'+(qs.length===1?'':'s')+'</p>'
+   +'<h2 style="font-size:22px">Cards</h2>'
+   +(cards.length?'<div class="row" style="margin-bottom:8px"><button class="go" data-bdrillall="1">Drill all '+cards.length+' cards</button></div><ul class="bml">'
+     +cards.map(c=>'<li><div class="t" style="font-weight:700">'+esc(c.t)+((S.ce||{})[c.id]?' <span class="badge">Edited</span>':'')+'</div><div class="mini">'+esc(c.s)+' · '+esc(c.c)+'</div>'
+       +'<details class="cx"><summary>View card</summary><div>'+md(c.r)+'</div><div class="box hook"><h3 class="px">Memory hook</h3>'+md(c.m)+'</div><div class="box ex"><h3 class="px">In practice</h3>'+md(c.e)+'</div></details>'
+       +'<div class="row" style="gap:8px;margin-top:6px"><button class="ghost" data-bdrill="'+esc(c.id)+'">Drill this card</button><button class="ghost" data-bedit="'+esc(c.id)+'">Edit text</button><button class="ghost" data-bun="'+esc(c.id)+'">Remove bookmark</button></div></li>').join('')+'</ul>'
+     :'<p class="lede">No bookmarked cards yet. Tap ☆ on any card.</p>')
+   +'<h2 style="font-size:22px;margin-top:22px">Quiz questions</h2>'
+   +(qs.length?'<div class="row" style="margin-bottom:8px"><button class="go" data-bquizall="1">Quiz all '+qs.length+' questions</button></div><ul class="bml">'
+     +qs.map(q=>'<li><div class="t" style="font-weight:700">'+esc(q.paper)+' · '+esc(QSHORT[q.subject]||q.subject)+'</div><div class="mini">'+esc(q.mockName)+' Q'+q.n+(isQuar(q.id)?' · quarantined':'')+'</div>'
+       +'<details class="cx"><summary>'+esc(q.stem.split(/\n{2,}/).slice(-1)[0].slice(0,140))+'</summary>'
+       +'<div class="rule" style="margin-top:8px">'+qParas(q.stem)+'</div>'
+       +'<div class="qopts">'+'ABCDE'.split('').map(L=>'<div class="qopt'+(L===q.correct?' right':'')+'"><b>'+L+'.</b><span>'+esc(q.options[L])+'</span></div>').join('')+'</div>'
+       +'<div class="box hook"><h3 class="px">Answer '+q.correct+'</h3>'+qParas(q.expl)+'</div></details>'
+       +'<div class="row" style="gap:8px;margin-top:6px"><button class="ghost" data-bquiz="'+esc(q.id)+'">Quiz this one</button><button class="ghost" data-bqun="'+esc(q.id)+'">Remove bookmark</button></div></li>').join('')+'</ul>'
+     :'<p class="lede">No bookmarked questions yet. Tap ☆ on any quiz question.</p>');
+}
+function startCardDrill(ids){
+  const list=ids.map(id=>BYID[id]).filter(Boolean);
+  if(!list.length)return;
+  ui.mode='gaps';saveUi();
+  Q=list.map(c=>({c,k:null}));qi=0;
+  sess={n:0,good:0,gr:0,start:S.pts,again:[],fixed:true};
+  setupEl.classList.add('hidden');sheets.forEach(id=>document.getElementById(id).classList.add('hidden'));
+  studyEl.classList.remove('hidden');document.body.classList.add('studying');window.scrollTo(0,0);showCard();
+}
+document.getElementById('bookmarks').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.bclose){document.getElementById('bookmarks').classList.add('hidden');setupEl.classList.remove('hidden');renderSetup();return}
+  if(d.bun){toggleBm(d.bun);renderBookmarks();return}
+  if(d.bqun){toggleQBm(d.bqun);renderBookmarks();return}
+  if(d.bedit){const c=BYID[d.bedit],li=b.closest('li');if(c&&li)textEditor(c,li,()=>renderBookmarks());return}
+  if(d.bdrill){startCardDrill([d.bdrill]);return}
+  if(d.bdrillall){startCardDrill(CARDS.filter(c=>isBm(c.id)).map(c=>c.id));return}
+  if(d.bquiz){startQuiz([d.bquiz],'practice');return}
+  if(d.bquizall){startQuiz(Object.keys(S.qbm||{}),'practice');return}
+});
+
 /* ---------- setup ---------- */
-const MODES=[['gaps','Fill the gaps','statement with blanks'],['drill','Number drill','pick the right figure'],['time','Count the time','work out the deadline'],['tax','Tax calculations','stepped blanks, figure by figure']];
-const FILTERS=[['all','All cards'],['tough','My tough cards'],['high','Often tested'],['niche','Niche points'],['compare','Look-alike rules'],['bm','Bookmarked'],['trb','Trouble blanks'],['due','Due and new only']];
+const MODES=[['gaps','Fill the gaps','statement with blanks'],['drill','Number drill','pick the right figure'],['time','Count the time','work out the deadline'],['tax','Tax calculations','stepped blanks, figure by figure'],['quiz','Quiz','2,166 SQE questions · SRS, practice, exam, revenge']];
+const FILTERS=[['all','All cards'],['tough','My error cards'],['high','Often tested'],['niche','Niche points'],['compare','Look-alike rules'],['bm','Bookmarked'],['trb','Trouble blanks'],['due','Due and new only']];
 function secKey(c){return c.s+'||'+c.c}
 const SECS=[];CARDS.forEach(c=>{const k=secKey(c);if(!SECS.includes(k))SECS.push(k)});
 function seg(id,arr,key){
@@ -1016,9 +1351,14 @@ function pass(c){
   if(ui.mode==='drill')return c.r.includes('{{');
   return true;
 }
-function pool(){if(ui.mode==='time')return tmPool();if(ui.mode==='tax')return txPool();return CARDS.filter(c=>ui.sel.has(secKey(c))&&pass(c)&&(ui.mode!=='drill'||c.r.includes('{{')))}
+function pool(){if(ui.mode==='quiz')return quizPool();if(ui.mode==='time')return tmPool();if(ui.mode==='tax')return txPool();return CARDS.filter(c=>ui.sel.has(secKey(c))&&pass(c)&&(ui.mode!=='drill'||c.r.includes('{{')))}
 function renderSetup(){
   seg('modes',MODES,'mode');seg('filters',FILTERS,'filter');
+  const isQuiz=ui.mode==='quiz';
+  document.getElementById('quizCfg').classList.toggle('hidden',!isQuiz);
+  document.getElementById('cardCfg').classList.toggle('hidden',isQuiz);
+  if(isQuiz)renderQuizCfg();
+  updateBmBadge();
   const open=new Set([...document.querySelectorAll('details.subj[open]')].map(d=>d.dataset.s));
   document.getElementById('subjects').innerHTML=SUBJ.map((s,si)=>{const gh=(si===0||SUBJ[si-1].g!==s.g)?'<div class="lbl flkh">FLK'+s.g+'</div>':'';
     const secs=SECS.filter(k=>k.startsWith(s.n+'||'));
@@ -1033,6 +1373,8 @@ function renderSetup(){
   document.getElementById('toughN').textContent=toughList().length?'('+toughList().length+')':'';
   document.getElementById('selCount').textContent='('+ui.sel.size+' picked)';
   const all=ui.sel.size===SECS.length&&ui.filter==='all';document.getElementById('poolTxt').textContent=!ui.sel.size?'Pick at least one section under Customise.':(all?'All '+p.length+' cards, due ones first':p.length+' cards in your selection')+' · '+(ui.mode==='drill'?'Number drill':'Fill the gaps');if(ui.mode==='tax')document.getElementById('poolTxt').textContent=p.length+' calculation types (income tax, CGT, SDLT, IHT, corporation tax, VAT) with randomised figures · Tax calculations';else if(ui.mode==='time')document.getElementById('poolTxt').textContent=ui.sel.size?p.length+' deadline types from your picked subjects (BLP and DR) · Count the time':'Count the time: all '+p.length+' BLP and DR deadline types';
+  if(ui.mode==='quiz'){const want=Math.min(ui.q.count,p.length);
+    document.getElementById('poolTxt').textContent=p.length?want+' questions · Quiz · '+({srs:'SRS, due first',practice:'Practice',exam:'Exam, '+Math.round(want*1.7)+' minutes',revenge:'Revenge'}[ui.q.style])+' · '+p.length+' in your selection':'No quiz questions match those picks under Customise.';}
   document.getElementById('start').disabled=!p.length;
 }
 document.getElementById('subjects').onclick=e=>{
@@ -1082,6 +1424,7 @@ function options(c,k){
 }
 const studyEl=document.getElementById('study'),setupEl=document.getElementById('setup');
 document.getElementById('start').onclick=()=>{
+  if(ui.mode==='quiz'){startQuiz();return}
   if(!pool().length)return;Q=[];qi=0;sess={n:0,good:0,gr:0,start:S.pts,again:[]};
   setupEl.classList.add('hidden');sheets.forEach(id=>document.getElementById(id).classList.add('hidden'));studyEl.classList.remove('hidden');document.body.classList.add('studying');showCard();window.scrollTo(0,0);
 };
@@ -1100,7 +1443,8 @@ function full(c){
 const RATE='<div class="rate"><button class="a" data-g="0">Again<small>missed it · 1</small></button><button data-g="1">Hard<small>shaky · 2</small></button><button class="g" data-g="2">Good<small>got it · 3</small></button><button data-g="3">Easy<small>instant · 4</small></button></div>';
 let phase='front';
 function showCard(){
-  if(qi>=Q.length){const n=nextCard();if(!n)return finish();Q.push(n)}
+  if(sess&&sess.quiz){if(qi>=Q.length)return finishQuiz(false);return quizShow()}
+  if(qi>=Q.length){if(sess&&sess.fixed){const a=sess.again.splice(0);if(a.length){a.forEach(x=>Q.push({c:x.c,k:x.k,again:1}))}else return finish()}const n=nextCard();if(!n)return finish();Q.push(n)}
   if(Q[qi].tx)return txShow();
   if(Q[qi].g)return tmShow();
   const {c,k}=Q[qi];phase='front';
@@ -1108,7 +1452,7 @@ function showCard(){
   if(ui.mode==='read'){phase='back';h+=full(c)+RATE+'<p class="kbd">Keys: 1 to 4 to rate.</p>'}
   else if(ui.mode==='gaps'){
     const sel=pickGaps(c),wd=new Set([...custWords(c),...Object.keys(trbOf(c)).filter(k=>k[0]==='w').map(k=>+k.slice(1))]);Q[qi].sel=sel;
-    h+='<div class="rule" id="gr">'+gapped(c,sel,wd)+'</div><div id="after"><div class="row" style="margin-top:16px"><button class="go" data-act="revealall">Reveal all</button><button class="ghost" data-act="editblanks">Edit blanks</button><button class="ghost" data-act="edittext">Edit text</button></div><p class="mini" style="white-space:normal;margin-top:10px">Each blank is labelled with the type of answer sought. Tap a blank to reveal it. Tap ⚑ beside a revealed blank to mark it as one you have trouble memorising — trouble blanks are always blanked and collect under Tough points.</p><p class="kbd">Keys: space to reveal all.</p></div>';
+    h+='<div class="rule" id="gr">'+gapped(c,sel,wd)+'</div><div id="after"><div class="row" style="margin-top:16px"><button class="go" data-act="revealall">Reveal all</button><button class="ghost" data-act="editblanks">Edit blanks</button><button class="ghost" data-act="edittext">Edit text</button></div><p class="mini" style="white-space:normal;margin-top:10px">Each blank is labelled with the type of answer sought. Tap a blank to reveal it. Tap ⚑ beside a revealed blank to mark it as one you have trouble memorising — trouble blanks are always blanked and collect under Errors.</p><p class="kbd">Keys: space to reveal all.</p></div>';
   }
   else if(ui.mode==='recall'){
     const n=numsOf(c).length;
@@ -1160,6 +1504,25 @@ function finish(){
   sess=null;renderStats();goHomeView();
 }
 studyEl.onclick=e=>{
+  if(sess&&sess.quiz){
+    const qb=e.target.closest('button');if(!qb)return;const a=qb.dataset.act,item=Q[qi];
+    if(a==='qopt'){if(!item.checked){item.picked=qb.dataset.l;quizShow()}return}
+    if(a==='qcheck'){quizCheck();return}
+    if(a==='qnext'){if(qi+1<sess.total){qi++;quizShow()}else finishQuiz(false);return}
+    if(a==='qprev'){if(qi>0){qi--;quizShow()}return}
+    if(a==='qfinish'){finishQuiz(false);return}
+    if(a==='qend'){if(sess.feedback==='each')sess.endedEarly=true;finishQuiz(false);return}
+    if(a==='qbm'){toggleQBm(item.quiz.id);quizShow();return}
+    if(a==='qbmres'){toggleQBm(qb.dataset.id);qb.textContent=isQBm(qb.dataset.id)?'★ Bookmarked':'☆ Bookmark';return}
+    if(a==='qguess'){item.guessed=!item.guessed;quizShow();return}
+    if(a==='qflag'){item.flagged=!item.flagged;quizShow();return}
+    if(a==='qreport'){reportQuizQuestion(item);return}
+    if(a==='qrevenge'){const ids=Q.filter(x=>!x.correct&&(sess.endedEarly?x.checked:true)).map(x=>x.quiz.id);startQuiz(ids,'revenge');return}
+    if(a==='qagain'){if(sess.srcIds)startQuiz(sess.srcIds,sess.style);else startQuiz();return}
+    if(a==='qbookmarks'){sess=null;goHomeView();document.querySelector('[data-open=bookmarks]').click();return}
+    if(a==='qhome'){sess=null;goHomeView();return}
+    return;
+  }
   if(phase==='edit'){const t=e.target.closest('.et,.ew');if(t){toggleEdit(t);return}}
   const fb=e.target.closest('[data-flag]');if(fb){const c=Q[qi].c,on=toggleTrb(c,fb.dataset.flag,fb.dataset.ans);
     fb.classList.toggle('on',on);fb.setAttribute('aria-pressed',on);fb.title=on?'Trouble blank — tap to unmark':'Mark as trouble blank';
@@ -1193,6 +1556,16 @@ studyEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tmIn')
 document.addEventListener('keydown',e=>{
   if(studyEl.classList.contains('hidden')||e.target.closest('input,textarea'))return;
   const k=e.key.toLowerCase();
+  if(sess&&sess.quiz){
+    if(phase==='results')return;
+    const item=Q[qi];
+    if('abcde'.includes(k)&&!item.checked){item.picked=k.toUpperCase();quizShow()}
+    else if('12345'.includes(k)&&!item.checked){item.picked='ABCDE'[+k-1];quizShow()}
+    else if(k==='b'){toggleQBm(item.quiz.id);quizShow()}
+    else if(k==='enter'){e.preventDefault();if(sess.feedback==='each'&&!item.checked)quizCheck();else if(qi+1<sess.total){qi++;quizShow()}else finishQuiz(false)}
+    else if(k===' '){e.preventDefault();if(item.checked||sess.feedback==='end'){if(qi+1<sess.total){qi++;quizShow()}else finishQuiz(false)}}
+    return;
+  }
   if(k===' '){e.preventDefault();if(phase==='front'&&ui.mode==='gaps')studyEl.querySelectorAll('.gap').forEach(openGap);else if(phase==='front'&&ui.mode==='recall')reveal();else if(phase==='txstep'){txAdvance()}else if(phase==='done'){qi++;showCard()}}
   else if(k==='h'){const b=studyEl.querySelector('[data-act=hint]');if(b)b.click()}
   else if('1234'.includes(k)&&k){if(phase==='back')rateCard(+k-1);else if(phase==='front'&&ui.mode==='drill')answer(+k-1)}
@@ -1201,14 +1574,14 @@ let tt;function toast(m){const t=document.getElementById('toast');t.textContent=
 const plainR=t=>t.replace(/ \/\/ /g,'; ').replace(/\{\{(.+?)\}\}/g,'$1').replace(/==(.+?)==/g,'$1').replace(/__(.+?)__/g,'$1').replace(/\*\*(.+?)\*\*/g,'$1').replace(/\*(.+?)\*/g,'$1');
 function toughList(){return CARDS.filter(c=>tough(c.id)>0||hasTrb(c)).sort((a,b)=>(tough(b.id)+Object.keys(trbOf(b)).length*2)-(tough(a.id)+Object.keys(trbOf(a)).length*2))}
 function reportMd(){
-  const L=toughList();let out='# Tough points (Grove), '+new Date().toLocaleDateString('en-GB')+'\n';
+  const L=toughList();let out='# Errors (Grove), '+new Date().toLocaleDateString('en-GB')+'\n';
   SUBJ.forEach(s=>{const cs=L.filter(c=>c.s===s.n);if(!cs.length)return;out+='\n## '+s.n+'\n';
     cs.forEach(c=>{const d=S.diff[c.id]||{a:0,h:0,m:{}},m=Object.entries(d.m).sort((a,b)=>b[1]-a[1]),tb=Object.values(trbOf(c));
       out+='\n### '+c.c+': '+c.t+'\n'+(tb.length?'- Trouble blanks: '+tb.join('; ')+'\n':'')+(m.length?'- Kept missing: '+m.map(([t,n])=>t+(n>1?' ('+n+'x)':'')).join('; ')+'\n':'')
         +((d.a||d.h)?'- Rated '+[d.a?'Again '+d.a+'x':'',d.h?'Hard '+d.h+'x':''].filter(Boolean).join(', ')+'\n':'')+'- Rule: '+plainR(c.r)+'\n- Hook: '+plainR(c.m)+'\n'})});
   return out;
 }
-function toggleBm(id){S.bm=S.bm||{};if(S.bm[id])delete S.bm[id];else S.bm[id]=1;persist();toast(S.bm[id]?'Bookmarked. Find it under Tough points or the Bookmarked filter.':'Bookmark removed')}
+function toggleBm(id){S.bm=S.bm||{};if(S.bm[id])delete S.bm[id];else S.bm[id]=1;persist();toast(S.bm[id]?'Bookmarked. Find it under Bookmarks or the Bookmarked filter.':'Bookmark removed');updateBmBadge()}
 function textEditor(c,el,done){
   const x=(S.ce||{})[c.id],cu=custOf(c),f=(k,l,rws)=>'<label class="lbl" style="display:block;margin:10px 0 4px">'+l+'</label><textarea data-k="'+k+'" rows="'+rws+'">'+esc(c[k])+'</textarea>';
   el.innerHTML='<h2 style="margin-top:0">Edit card</h2><div class="ted">'+f('t','Title',1)+f('r','Rule',5)+'<p class="mini" style="white-space:normal">==term== highlights · __condition__ and {{number}} are always blanked · **bold**</p>'+f('m','Memory hook',3)+f('e','In practice',3)
@@ -1219,25 +1592,24 @@ function textEditor(c,el,done){
     if(a==='reset'){if(S.ce)delete S.ce[c.id];applyEdits();persist();toast('Original text restored')}
     done()})}
 function renderReport(){
-  const el=document.getElementById('report'),L=toughList(),B=CARDS.filter(c=>isBm(c.id));
+  const el=document.getElementById('report'),L=toughList();
   const trbCards=CARDS.filter(hasTrb);
   const trbH=trbCards.length?'<h2>Trouble blanks ('+trbCount()+')</h2><p class="lede">Blanks you flagged with ⚑. They are always blanked in Fill the gaps; use the Trouble blanks filter to drill just these cards. Tap ✕ to unmark.</p><ul class="trbl">'
     +trbCards.map(c=>'<li><div class="t">'+esc(c.t)+'</div><div class="mini">'+esc(c.s)+' · '+esc(c.c)+'</div><div>'
       +Object.entries(trbOf(c)).map(([k,v])=>'<span class="trbchip">'+esc(v)+'<button data-tu="'+c.id+'|'+k+'" aria-label="Unmark '+esc(v)+'">✕</button></span>').join('')
       +'</div></li>').join('')+'</ul>':'';
-  const bmH=B.length?'<h2>Bookmarked</h2><ul class="bml">'+B.map(c=>'<li><div class="t">'+esc(c.t)+((S.ce||{})[c.id]?' <span class="badge">Edited</span>':'')+'</div><div class="mini">'+esc(c.s)+' · '+esc(c.c)+'</div><div>'+md(c.r)+'</div><div class="row" style="gap:8px;margin-top:6px"><button class="ghost" data-be="'+c.id+'">Edit text</button><button class="ghost" data-bu="'+c.id+'">Remove bookmark</button></div></li>').join('')+'</ul>':'';
-  if(!L.length){el.innerHTML=trbH+bmH+'<h2>Tough points</h2><p class="lede">Nothing yet. Cards you rate Again or Hard, blanks you tap as wrong, ⚑ trouble blanks, and missed drill numbers collect here.</p><button class="ghost" data-r="close">Close</button>';return}
-  el.innerHTML=trbH+bmH+'<h2>Tough points</h2><p class="lede">'+L.length+' cards, hardest first. Copy it as notes to fold back into your document.</p><div class="row" style="margin-bottom:14px"><button class="go" data-r="pdf">Download PDF</button><button class="ghost" data-r="copy">Copy as notes</button><button class="ghost" data-r="text">Show as text</button><button class="ghost" data-r="close">Close</button></div><div id="rtext"></div><ol>'
+  if(!L.length){el.innerHTML=trbH+'<h2>Errors</h2><p class="lede">Nothing yet. Cards you rate Again or Hard, blanks you tap as wrong, ⚑ trouble blanks, and missed drill numbers collect here.</p><button class="ghost" data-r="close">Close</button>';return}
+  el.innerHTML=trbH+'<h2>Errors</h2><p class="lede">'+L.length+' cards, hardest first. Copy it as notes to fold back into your document.</p><div class="row" style="margin-bottom:14px"><button class="go" data-r="pdf">Download PDF</button><button class="ghost" data-r="copy">Copy as notes</button><button class="ghost" data-r="text">Show as text</button><button class="ghost" data-r="close">Close</button></div><div id="rtext"></div><ol>'
    +L.slice(0,150).map(c=>{const d=S.diff[c.id]||{a:0,h:0,m:{}},m=Object.entries(d.m).sort((a,b)=>b[1]-a[1]);
      return '<li><div class="t">'+esc(c.t)+'</div><div class="mini">'+esc(c.s)+' · '+esc(c.c)+(d.a?' · Again '+d.a+'x':'')+(d.h?' · Hard '+d.h+'x':'')+'</div>'+(m.length?'<div>Kept missing: <span class="missed">'+m.map(([t,n])=>esc(t)+(n>1?' ('+n+'x)':'')).join(', ')+'</span></div>':'')+'<div>'+md(c.r)+'</div></li>'}).join('')+'</ol>';
 }
 const topEl=document.getElementById('top');new ResizeObserver(()=>{document.documentElement.style.setProperty('--topH',topEl.offsetHeight+'px')}).observe(topEl);
-const sheets=['custom','report'];
+const sheets=['custom','report','bookmarks'];
 document.getElementById('report').addEventListener('click',e=>{const be=e.target.closest('[data-be]'),bu=e.target.closest('[data-bu]'),tu=e.target.closest('[data-tu]');
   if(tu){const [id,key]=tu.dataset.tu.split('|');const c=CARDS.find(x=>String(x.id)===id);if(c)toggleTrb(c,key,trbOf(c)[key]);renderReport();return}
   if(bu){toggleBm(bu.dataset.bu);renderReport();return}
   if(be){const c=CARDS.find(c=>String(c.id)===be.dataset.be);const li=be.closest('li');if(c&&li)textEditor(c,li,()=>renderReport())}});
-document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{sheets.forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==b.dataset.open));setupEl.classList.add('hidden');if(b.dataset.open==='report')renderReport();});
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{sheets.forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==b.dataset.open));setupEl.classList.add('hidden');if(b.dataset.open==='report')renderReport();if(b.dataset.open==='bookmarks')renderBookmarks();});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{document.getElementById(b.dataset.close).classList.add('hidden');setupEl.classList.remove('hidden')});
 const PDFSAFE=t=>t.replace(/[\u2014\u2013]/g,'-').replace(/\u2192/g,'->').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u2264/g,'<=').replace(/\u2265/g,'>=').replace(/\u00d7/g,'x').replace(/\u2026/g,'...').replace(/[^\x00-\xff]/g,'');
 function loadJsPDF(){return new Promise((ok,no)=>{if(window.jspdf)return ok(window.jspdf);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=()=>ok(window.jspdf);sc.onerror=no;document.head.appendChild(sc)})}
@@ -1247,7 +1619,7 @@ async function makePdf(){
   const need=h=>{if(y+h>H-M){doc.addPage();y=M}};
   const para=(t,size,style,color,indent=0,gap=4)=>{doc.setFont('helvetica',style);doc.setFontSize(size);doc.setTextColor(...color);const lines=doc.splitTextToSize(PDFSAFE(t),W-2*M-indent);lines.forEach(l=>{need(size*1.3);doc.text(l,M+indent,y);y+=size*1.3});y+=gap};
   const L=toughList();
-  para('Tough points',22,'bold',[23,60,47],0,2);
+  para('Errors',22,'bold',[23,60,47],0,2);
   para('Grove, SQE recall. Generated '+new Date().toLocaleDateString('en-GB')+'. '+L.length+' cards, hardest first within each subject.',10,'normal',[90,107,97],0,12);
   SUBJ.forEach(sb=>{const cs=L.filter(c=>c.s===sb.n);if(!cs.length)return;
     need(40);y+=6;para(sb.n,15,'bold',[23,60,47],0,6);
@@ -1264,11 +1636,11 @@ async function makePdf(){
 document.getElementById('report').onclick=async e=>{const b=e.target.closest('[data-r]');if(!b)return;const el=document.getElementById('report');
   if(b.dataset.r==='close'){el.classList.add('hidden');setupEl.classList.remove('hidden');return}
   if(b.dataset.r==='pdf'){const old=b.textContent;b.textContent='Making PDF…';b.disabled=true;
-    try{const dl=await claude.use('downloads');const buf=await makePdf();if(!dl)throw{code:'unavailable'};await dl.save({filename:'Grove tough points '+new Date().toISOString().slice(0,10)+'.pdf',data:buf});toast('PDF saved')}
+    try{const dl=await claude.use('downloads');const buf=await makePdf();if(!dl)throw{code:'unavailable'};await dl.save({filename:'Grove errors '+new Date().toISOString().slice(0,10)+'.pdf',data:buf});toast('PDF saved')}
     catch(x){toast(x&&x.code==='declined'?'Download cancelled':'PDF download is not available here. Use Copy as notes.')}
     b.textContent=old;b.disabled=false;return}
   const txt=reportMd();
-  if(b.dataset.r==='copy'){try{await navigator.clipboard.writeText(txt);toast('Copied your tough points as notes')}catch(x){b.dataset.r='text'}}
+  if(b.dataset.r==='copy'){try{await navigator.clipboard.writeText(txt);toast('Copied your errors as notes')}catch(x){b.dataset.r='text'}}
   if(b.dataset.r==='text'){document.getElementById('rtext').innerHTML='<textarea readonly></textarea>';const t=document.querySelector('#rtext textarea');t.value=txt;t.focus();t.select()}};
 function renderAll(){renderStats();renderSetup()}
 if(!ui.sel.size)ui.sel=new Set(SECS);
