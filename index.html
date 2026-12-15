@@ -93,6 +93,18 @@ u.k{text-decoration:underline 2.5px var(--ul);text-underline-offset:3px}
 .hook{background:light-dark(#e8f4ea,#16301f);border-left:6px solid var(--ok)}
 .ex{background:light-dark(#eaf1f8,#15243a);border-left:6px solid var(--blue)}
 .nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.txwrap{display:grid;grid-template-columns:minmax(0,1fr) 216px;gap:18px;align-items:start}
+.calc{border:2px solid var(--line);border-radius:14px;padding:10px;background:var(--paper);position:sticky;top:8px}
+.calc .cdisp{width:100%;font:700 20px/1.3 ui-monospace,Menlo,monospace;text-align:right;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--goldbg);color:var(--ink);min-height:46px;word-break:break-all}
+.calc .cmem{font-size:12px;color:var(--soft);min-height:16px;text-align:right}
+.calc .cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.calc button{border:2px solid var(--line);background:transparent;border-radius:10px;min-height:44px;font:700 17px "Atkinson Hyperlegible",sans-serif;padding:4px 2px}
+.calc button:active{background:var(--goldbg)}
+.calc button.op{color:var(--blue)}
+.calc button.eq{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
+.calc button.mem{font-size:13px;min-height:36px;color:var(--soft)}
+.calc .ctog{display:none}
+@media(max-width:760px){.txwrap{grid-template-columns:minmax(0,1fr)}.calc{position:static}.calc .cbody{display:none}.calc.open .cbody{display:block}.calc .ctog{display:block;width:100%;border:0;background:none;font:700 16px "Pixelify Sans",sans-serif;text-align:left;padding:4px 2px}}
 .txdone{display:flex;justify-content:space-between;gap:14px;padding:8px 2px;border-bottom:1px solid var(--line);color:var(--soft)}.txdone b{color:var(--ink);white-space:nowrap}
 .tmlab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;font-weight:700}.tmlab input{font:inherit;font-size:18px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:inherit;min-height:44px}.tmst{margin:6px 0 0;padding-left:22px}.tmst li{margin:5px 0;line-height:1.45}
 .prompt{background:var(--goldbg);border-radius:12px;padding:14px 16px;margin:6px 0 4px}
@@ -560,9 +572,11 @@ try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x&&x.v===1)S=x}catch
 let ui={mode:'gaps',filter:'all',sel:new Set(),q:{style:'srs',count:20,paper:'all',pool:'all',feedback:'each',bmOnly:false,subjects:[],providers:[]}};
 try{const u=JSON.parse(localStorage.getItem(LS+'-ui3')||'null');if(u){if(!['gaps','drill','time','tax','quiz'].includes(u.mode))u.mode='gaps';if(u.filter==='nums')u.filter='all';ui.mode=u.mode||ui.mode;ui.filter=u.filter||ui.filter;ui.sel=new Set(u.sel||[]);if(u.ctab)ui.ctab=u.ctab;if(u.wtc!=null)ui.wtc=u.wtc;if(u.q&&typeof u.q==='object')ui.q={...ui.q,...u.q}}}catch(e){}
 if(!Array.isArray(ui.q.subjects)||!ui.q.subjects.length)ui.q.subjects=['Business Law and Practice','Contract Law','Dispute Resolution','Legal System of England and Wales; Constitutional and Administrative Law (including EU law)','Legal Services','Professional Conduct','Tort Law','Criminal Law','Criminal Practice','Land Law','Property Practice','Solicitors Accounts','Trusts Law','Wills and the Administration of Estates'];
-if(!Array.isArray(ui.q.providers)||!ui.q.providers.length)ui.q.providers=['QLTS','ReviseSQE','SRA','The100','BOO'];
+if(!Array.isArray(ui.q.providers)||!ui.q.providers.length)ui.q.providers=['QLTS','ReviseSQE','SRA','The100','BPP'];
+ui.q.providers=[...new Set(ui.q.providers.map(p=>p==='BOO'?'BPP':p))];
 if(!['srs','practice','exam','revenge'].includes(ui.q.style))ui.q.style='srs';
-if(![10,20,30,50,90].includes(+ui.q.count))ui.q.count=20;
+if(ui.q.count!=='inf'&&![10,20,30,50,90].includes(+ui.q.count))ui.q.count=20;
+if(ui.q.style==='exam'&&ui.q.count==='inf')ui.q.count=20;
 const ORIG={};CARDS.forEach(c=>ORIG[c.id]={t:c.t,r:c.r,m:c.m,e:c.e});
 function applyEdits(){CARDS.forEach(c=>{const o=ORIG[c.id],x=(S.ce||{})[c.id]||{};['t','r','m','e'].forEach(k=>c[k]=x[k]!=null?x[k]:o[k])})}
 applyEdits();
@@ -932,7 +946,23 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const money=n=>'£'+Math.round(n).toLocaleString('en-GB');
 const PA=12570,BRB=37700,HR_TOP=125140;
 function incomeTax(){
-  const kind=pick(['salary','salary','mixed','taper']);
+  const kind=pick(['salary','mixed','taper','relief','relief']);
+  if(kind==='relief'){
+    const sal=ri(55,115)*1000,gaNet=pick([800,1600,2400,4000]),penNet=pick([1600,3200,4800,8000]);
+    const ga=gaNet/.8,pen=penNet/.8,adj=sal-ga-pen;
+    const pa=adj<=100000?PA:Math.max(0,PA-Math.floor((adj-100000)/2));
+    const taxable=Math.max(0,sal-pa),band=BRB+ga+pen;
+    const basic=Math.min(taxable,band),higher=taxable-basic;
+    const tax=basic*.2+higher*.4;
+    return{q:'An individual has salary of '+money(sal)+'. They make a Gift Aid donation of '+money(gaNet)+' (the amount they actually pay) and a net pension contribution of '+money(penNet)+' (the amount they actually pay). No other income or reliefs. Work out the income tax, step by step.',
+     steps:[
+      {label:'Grossed-up Gift Aid donation',ans:ga,hint:'TRAP: the donation is made net of 20% basic rate tax, so gross it up: '+money(gaNet)+' ÷ 0.8 = '+money(ga)+'. The charity reclaims the difference; the donor gets relief by extending the bands.'},
+      {label:'Grossed-up pension contribution',ans:pen,hint:'Same trap: relief at source means the contribution is paid net of 20%, so '+money(penNet)+' ÷ 0.8 = '+money(pen)+'.'},
+      {label:'Adjusted net income',ans:adj,hint:'Adjusted net income is total income less gross Gift Aid and gross pension contributions: '+money(sal)+' − '+money(ga)+' − '+money(pen)+' = '+money(adj)+'. This figure, not the salary, drives the personal allowance taper.'},
+      {label:'Personal allowance',ans:pa,hint:adj>100000?'PA £12,570 less £1 for every £2 of adjusted net income over £100,000: '+money(pa)+'. Note the donations may have pulled adjusted net income back under £100,000 even though salary exceeds it.':'Adjusted net income is £100,000 or less, so the full PA of £12,570 survives — even if salary alone exceeded £100,000.'},
+      {label:'Extended basic rate band',ans:band,hint:'Gross Gift Aid and gross pension contributions extend the basic rate band (and the higher rate limit): £37,700 + '+money(ga)+' + '+money(pen)+' = '+money(band)+'. They do not reduce taxable income itself.'},
+      {label:'Total income tax',ans:tax,hint:money(basic)+' at 20% + '+money(higher)+' at 40% = '+money(tax)+'. Without the band extension more would have been taxed at 40%.'}]};
+  }
   let sal,sav=0,div=0;
   if(kind==='taper')sal=ri(105,160)*1000;
   else if(kind==='mixed'){sal=ri(28,70)*1000;sav=ri(1,6)*500;div=ri(1,10)*1000}
@@ -940,23 +970,22 @@ function incomeTax(){
   const total=sal+sav+div;
   const pa=total<=100000?PA:Math.max(0,PA-Math.floor((total-100000)/2));
   const taxable=Math.max(0,total-pa);
-  // non-savings first, then savings (PSA), then dividends (£500 nil)
   let band=BRB,tax=0;const steps=[];
-  steps.push({label:'Personal allowance',ans:pa,hint:total>100000?'PA £12,570 less £1 for every £2 of net income over £100,000.':'Standard PA is £12,570 (net income £100,000 or less).'});
-  steps.push({label:'Taxable income (total less PA)',ans:taxable,hint:money(total)+' − '+money(pa)+' = '+money(taxable)+'.'});
+  steps.push({label:'Personal allowance',ans:pa,hint:total>100000?'PA £12,570 less £1 for every £2 of net income over £100,000 (gone entirely at £125,140).':'Standard PA is £12,570 (net income £100,000 or less).'});
+  steps.push({label:'Taxable income',ans:taxable,hint:'Total income less the personal allowance: '+money(total)+' − '+money(pa)+' = '+money(taxable)+'.'});
   const nsTaxable=Math.max(0,Math.min(sal,total)-pa);
   const nsBasic=Math.min(nsTaxable,band);band-=nsBasic;
-  const nsHigher=Math.min(Math.max(0,nsTaxable-nsBasic),Math.max(0,HR_TOP-PA-BRB)); // 40% up to £125,140 total
+  const nsHigher=Math.min(Math.max(0,nsTaxable-nsBasic),Math.max(0,HR_TOP-PA-BRB));
   const nsAdd=Math.max(0,nsTaxable-nsBasic-nsHigher);
   const nsTax=nsBasic*.2+nsHigher*.4+nsAdd*.45;tax+=nsTax;
-  steps.push({label:'Tax on non-savings income',ans:nsTax,hint:money(nsBasic)+' at 20%'+(nsHigher?' + '+money(nsHigher)+' at 40%':'')+(nsAdd?' + '+money(nsAdd)+' at 45%':'')+' = '+money(nsTax)+'. Basic rate band is £37,700 of taxable income.'});
+  steps.push({label:'Tax on non-savings income',ans:nsTax,hint:'Non-savings income is taxed first: '+money(nsBasic)+' at 20%'+(nsHigher?' + '+money(nsHigher)+' at 40%':'')+(nsAdd?' + '+money(nsAdd)+' at 45%':'')+' = '+money(nsTax)+'. Basic rate band is £37,700 of taxable income.'});
   if(sav){
     const psa=taxable<=BRB?1000:(total>HR_TOP?0:500);
     const savTaxable=Math.max(0,sav-psa);
     const sBasic=Math.min(savTaxable,band);band-=sBasic;
     const sHigher=savTaxable-sBasic;
     const sTax=sBasic*.2+sHigher*.4;tax+=sTax;
-    steps.push({label:'Personal savings allowance',ans:psa,hint:'PSA: £1,000 basic-rate, £500 higher-rate, £0 additional-rate taxpayer.'});
+    steps.push({label:'Personal savings allowance',ans:psa,hint:'PSA depends on the taxpayer\u2019s marginal band: £1,000 basic-rate, £500 higher-rate, £0 additional-rate. TRAP: it is a 0% band, not an exemption — the interest still counts towards total income and band usage.'});
     steps.push({label:'Tax on savings income',ans:sTax,hint:'Savings stack on top of non-savings; first '+money(psa)+' at 0%, then '+money(sBasic)+' at 20%'+(sHigher?' and '+money(sHigher)+' at 40%':'')+'.'});
   }
   if(div){
@@ -964,102 +993,210 @@ function incomeTax(){
     const dBasic=Math.min(dTaxable,band);band-=dBasic;
     const dHigher=dTaxable-dBasic;
     const dTax=dBasic*.1075+dHigher*.3575;tax+=dTax;
-    steps.push({label:'Tax on dividend income',ans:dTax,hint:'First £500 of dividends at 0%; then '+money(dBasic)+' at 10.75%'+(dHigher?' and '+money(dHigher)+' at 35.75%':'')+'. Dividends are the top slice.'});
+    steps.push({label:'Tax on dividend income',ans:dTax,hint:'Dividends are the top slice. First £500 at 0% (again a 0% band, still using up band), then '+money(dBasic)+' at 10.75%'+(dHigher?' and '+money(dHigher)+' at 35.75%':'')+'. TRAP: dividend rates are not 20/40%.'});
   }
   steps.push({label:'Total income tax',ans:tax,hint:'Add the slices together: '+money(tax)+'.'});
   const parts=[money(sal)+' salary'];if(sav)parts.push(money(sav)+' savings interest');if(div)parts.push(money(div)+' dividends');
   return{q:'An individual has '+parts.join(', ')+' in the tax year, and no reliefs. Work out the income tax, step by step.',steps};
 }
 function cgt(){
-  const proceeds=ri(80,400)*1000,cost=ri(30,Math.floor(proceeds/1000)-20)*1000,enh=pick([0,0,ri(2,20)*1000]),losses=pick([0,0,ri(1,15)*1000]);
+  const kind=pick(['standard','maintenance','maintenance','rollover','rollover','bfloss']);
   const income=pick([20000,30000,40000,50270,60000,90000]);
-  const gain=proceeds-cost-enh;
-  const net=Math.max(0,gain-losses);
-  const taxable=Math.max(0,net-3000);
   const pa=income<=100000?PA:Math.max(0,PA-(income-100000)/2);
   const bandLeft=Math.max(0,BRB-Math.max(0,income-pa));
-  const at18=Math.min(taxable,bandLeft),at24=taxable-at18;
-  const tax=at18*.18+at24*.24;
-  return{q:'An individual with employment income of '+money(income)+' sells an investment property for '+money(proceeds)+'. It cost '+money(cost)+(enh?', with '+money(enh)+' of enhancement expenditure':'')+'.'+(losses?' They have capital losses of '+money(losses)+' this year.':'')+' Work out the CGT.',
+  const taxOn=t=>{const a=Math.min(t,bandLeft);return{a,tax:a*.18+(t-a)*.24}};
+  if(kind==='rollover'){
+    const proceeds=ri(200,600)*1000,cost=ri(60,Math.floor(proceeds/1000)-80)*1000;
+    const gain=proceeds-cost;
+    const mode=pick(['full','partial','nonqual']);
+    const repl=mode==='full'?proceeds+ri(0,150)*1000:mode==='partial'?ri(Math.floor(cost/1000)+20,Math.floor(proceeds/1000)-30)*1000:proceeds+ri(0,100)*1000;
+    const asset=mode==='nonqual'?pick(['a portfolio of quoted shares','a buy-to-let flat let to tenants','a painting for the office']):pick(['a replacement warehouse used in the trade','new fixed plant and machinery for the trade','a replacement freehold shop used in the trade']);
+    const chargeableNow=mode==='nonqual'?gain:Math.max(0,Math.min(gain,proceeds-repl));
+    const deferred=gain-chargeableNow;
+    const baseCost=repl-deferred;
+    const taxable=Math.max(0,chargeableNow-3000),{a:at18,tax}=taxOn(taxable);
+    return{q:'A sole trader sells a warehouse used in her trade for '+money(proceeds)+'. It cost '+money(cost)+'. Within two years she reinvests '+money(repl)+' in '+asset+'. Her employment and trading income is '+money(income)+' and she has no capital losses. Work out the CGT position.',
+     steps:[
+      {label:'Chargeable gain',ans:gain,hint:'Proceeds less allowable cost: '+money(proceeds)+' − '+money(cost)+' = '+money(gain)+', before any relief.'},
+      {label:'Gain chargeable now',ans:chargeableNow,hint:mode==='nonqual'?'TRAP: rollover relief needs a qualifying business asset used in the trade. '+asset.charAt(0).toUpperCase()+asset.slice(1)+' does not qualify, so nothing is deferred however much was reinvested.':mode==='full'?'All the proceeds were reinvested in a qualifying business asset within the window (1 year before to 3 years after disposal), so the whole gain is deferred: nil chargeable now.':'TRAP: only part of the proceeds was reinvested. The shortfall ('+money(proceeds)+' − '+money(repl)+' = '+money(proceeds-repl)+') stays chargeable now, capped at the gain.'},
+      {label:'Gain deferred by rollover relief',ans:deferred,hint:'Rollover relief defers, not exempts: '+money(gain)+' − '+money(chargeableNow)+' = '+money(deferred)+' deferred.'},
+      {label:'Base cost of the replacement asset',ans:baseCost,hint:'The deferred gain reduces the base cost of the new asset: '+money(repl)+' − '+money(deferred)+' = '+money(baseCost)+'. That is how the gain comes back into charge on the next disposal.'},
+      {label:'Taxable gain',ans:taxable,hint:'Chargeable now less the £3,000 annual exemption: '+money(chargeableNow)+' − £3,000 = '+money(taxable)+'.'},
+      {label:'Total CGT',ans:tax,hint:money(at18)+' at 18% (unused basic rate band) + '+money(taxable-at18)+' at 24% = '+money(tax)+'.'}]};
+  }
+  const proceeds=ri(120,400)*1000,cost=ri(40,Math.floor(proceeds/1000)-50)*1000;
+  const enh=ri(5,30)*1000;
+  const repairs=[['repainting the property throughout',ri(2,6)*1000],['repairing the roof like-for-like after a leak',ri(3,9)*1000],['replacing a broken boiler with an equivalent model',ri(2,5)*1000],['routine servicing and safety certificates',ri(1,3)*1000]];
+  const rep=kind==='maintenance'?repairs.slice(0,ri(2,3)):[];
+  const repTotal=rep.reduce((a,x)=>a+x[1],0);
+  const enhItem=pick(['building an extension','converting the loft into a new bedroom','installing a new kitchen where none existed before']);
+  const gain=proceeds-cost-enh;
+  if(kind==='bfloss'){
+    const bf=ri(10,40)*1000;
+    const used=Math.max(0,Math.min(bf,gain-3000));
+    const taxable=Math.max(0,gain-used-3000),{a:at18,tax}=taxOn(taxable);
+    return{q:'An individual with employment income of '+money(income)+' sells an investment property for '+money(proceeds)+'. It cost '+money(cost)+', with '+money(enh)+' spent on '+enhItem+'. They have capital losses of '+money(bf)+' brought forward from earlier years, and no losses this year. Work out the CGT.',
+     steps:[
+      {label:'Chargeable gain',ans:gain,hint:'Proceeds less cost and enhancement expenditure: '+money(proceeds)+' − '+money(cost)+' − '+money(enh)+' = '+money(gain)+'.'},
+      {label:'Brought-forward losses used',ans:used,hint:'TRAP: brought-forward losses are only used so far as needed to bring the gain down to the annual exemption — they must not waste the £3,000 exemption. So use '+money(gain)+' − £3,000 = '+money(used)+' at most'+(bf>used?', leaving '+money(bf-used)+' still carried forward.':'.')+' Current-year losses are the opposite: they must be set off first, even if that wastes the exemption.'},
+      {label:'Taxable gain',ans:taxable,hint:money(gain)+' − '+money(used)+' losses − £3,000 annual exemption = '+money(taxable)+'.'},
+      {label:'Amount taxed at 18%',ans:at18,hint:'Unused basic rate band: taxable income '+money(Math.max(0,income-pa))+' leaves '+money(bandLeft)+' of the £37,700 band; gains fill it at 18%, the rest at 24%.'},
+      {label:'Total CGT',ans:tax,hint:money(at18)+' × 18% + '+money(taxable-at18)+' × 24% = '+money(tax)+'.'}]};
+  }
+  const losses=pick([0,0,ri(1,15)*1000]);
+  const net=Math.max(0,gain-losses),taxable=Math.max(0,net-3000),{a:at18,tax}=taxOn(taxable);
+  const spendTxt=kind==='maintenance'
+    ?'. During ownership they spent '+money(enh)+' on '+enhItem+', plus '+rep.map(x=>money(x[1])+' on '+x[0]).join(', ')+'.'
+    :', with '+money(enh)+' of enhancement expenditure.';
+  return{q:'An individual with employment income of '+money(income)+' sells an investment property for '+money(proceeds)+'. It cost '+money(cost)+spendTxt+(losses?' They have capital losses of '+money(losses)+' this year.':'')+' Work out the CGT.',
    steps:[
-    {label:'Chargeable gain (proceeds less cost'+(enh?' and enhancement':'')+')',ans:gain,hint:money(proceeds)+' − '+money(cost)+(enh?' − '+money(enh):'')+' = '+money(gain)+'.'},
-    ...(losses?[{label:'Gain after capital losses',ans:net,hint:'Current-year losses are set off before the annual exemption: '+money(gain)+' − '+money(losses)+' = '+money(net)+'.'}]:[]),
-    {label:'Taxable gain after £3,000 annual exemption',ans:taxable,hint:money(net)+' − £3,000 = '+money(taxable)+'.'},
-    {label:'Amount taxed at 18% (unused basic rate band)',ans:at18,hint:'Taxable income is '+money(Math.max(0,income-pa))+', leaving '+money(bandLeft)+' of the £37,700 basic rate band; gains fill it at 18%, the rest at 24%.'},
-    {label:'Total CGT',ans:tax,hint:money(at18)+' × 18% + '+money(at24)+' × 24% = '+money(tax)+'.'}]};
+    ...(kind==='maintenance'?[{label:'Allowable enhancement expenditure',ans:enh,hint:'TRAP: only capital enhancement reflected in the asset at disposal counts — here '+enhItem+' ('+money(enh)+'). The '+money(repTotal)+' of repairs and maintenance ('+rep.map(x=>x[0]).join('; ')+') is revenue in nature: it merely maintains the asset, so it is NOT allowable for CGT (it may have been deductible against rental income instead).'}]:[]),
+    {label:'Chargeable gain',ans:gain,hint:'Proceeds less cost and allowable enhancement: '+money(proceeds)+' − '+money(cost)+' − '+money(enh)+' = '+money(gain)+(kind==='maintenance'?'. Deducting the maintenance as well would understate the gain by '+money(repTotal)+'.':'.')},
+    ...(losses?[{label:'Gain after capital losses',ans:net,hint:'Current-year losses must be set off before the annual exemption, even if that wastes it: '+money(gain)+' − '+money(losses)+' = '+money(net)+'.'}]:[]),
+    {label:'Taxable gain',ans:taxable,hint:'After the £3,000 annual exemption: '+money(net)+' − £3,000 = '+money(taxable)+'.'},
+    {label:'Amount taxed at 18%',ans:at18,hint:'Unused basic rate band: taxable income '+money(Math.max(0,income-pa))+' leaves '+money(bandLeft)+' of the £37,700 band; gains fill it at 18%, the rest at 24%.'},
+    {label:'Total CGT',ans:tax,hint:money(at18)+' × 18% + '+money(taxable-at18)+' × 24% = '+money(tax)+'.'}]};
 }
 function sdlt(){
-  const kind=pick(['standard','standard','first','additional']);
-  const price=kind==='first'?ri(200,500)*1000:ri(150,1200)*1000;
+  const kind=pick(['standard','first','additional','firstfail','replacement','mixed','linked']);
   const bands=[[125000,0],[250000,.02],[925000,.05],[1500000,.10],[Infinity,.12]];
-  let tax=0,prev=0;const parts=[];
-  if(kind==='first'){
-    tax=Math.max(0,price-300000)*.05;parts.push('first-time buyer relief: 0% on first £300,000, 5% on the rest (price £500,000 or less)');
-  }else{
-    for(const[top,rate]of bands){if(price>prev){const slice=Math.min(price,top)-prev;if(slice>0&&rate>0){tax+=slice*rate;parts.push(money(slice)+' at '+(rate*100)+'%')}prev=top}}
-    if(kind==='additional'){tax+=price*.05;parts.push('plus 5% additional-property surcharge on the whole price ('+money(price*.05)+')')}
+  const bandTax=(price,bs)=>{let tax=0,prev=0;const parts=[];for(const[top,rate]of bs){if(price>prev){const slice=Math.min(price,top)-prev;if(slice>0&&rate>0){tax+=slice*rate;parts.push(money(slice)+' at '+(rate*100)+'%')}prev=top}}return{tax,parts}};
+  if(kind==='mixed'){
+    const price=ri(300,1200)*1000,{tax,parts}=bandTax(price,[[150000,0],[250000,.02],[Infinity,.05]]);
+    return{q:'A buyer purchases a property in England for '+money(price)+', comprising a shop with a flat above it, bought in a single transaction. Work out the SDLT.',
+     steps:[
+      {label:'SDLT',ans:tax,hint:'TRAP: mixed-use property (part non-residential) uses the non-residential rates, not the residential bands, and the additional-property surcharge does not apply: 0% to £150,000, 2% to £250,000, 5% above. '+parts.join('; ')+' = '+money(tax)+'.'}]};
   }
-  const sliceTax=kind==='additional'?tax-price*.05:tax;
-  return{q:'A buyer '+(kind==='first'?'is a first-time buyer purchasing':kind==='additional'?'already owns a home and is buying an additional property for':'buys a main home for')+' '+money(price)+' in England. Work out the SDLT.',
-   steps:[
-    {label:kind==='first'?'Amount above the £300,000 first-time nil band':'SDLT at the standard residential bands',ans:kind==='first'?Math.max(0,price-300000):sliceTax,hint:'Bands: 0% to £125,000, 2% to £250,000, 5% to £925,000, 10% to £1.5m, 12% above. '+parts.join('; ')+'.'},
-    ...(kind==='additional'?[{label:'Additional-property surcharge (5% of whole price)',ans:price*.05,hint:'5% × '+money(price)+' = '+money(price*.05)+'.'}]:[]),
-    {label:'Total SDLT',ans:tax,hint:'Total: '+money(tax)+'. Return and payment within 14 days of completion.'}]};
+  if(kind==='linked'){
+    const p1=ri(150,400)*1000,p2=ri(100,300)*1000,total=p1+p2;
+    const {tax,parts}=bandTax(total,bands);
+    const share=tax*p1/total;
+    return{q:'A buyer buys two flats in the same development from the same seller as part of one arrangement: flat A for '+money(p1)+' and flat B for '+money(p2)+'. Work out the total SDLT, and the SDLT attributable to flat A.',
+     steps:[
+      {label:'Total SDLT',ans:tax,hint:'TRAP: linked transactions are aggregated and taxed as one on the total consideration '+money(total)+', so the nil band is only used once. Bands: 0% to £125,000, 2% to £250,000, 5% to £925,000. '+parts.join('; ')+' = '+money(tax)+'.'},
+      {label:'SDLT attributable to flat A',ans:share,hint:'Apportion the total tax by consideration: '+money(tax)+' × '+money(p1)+' ÷ '+money(total)+' = '+money(share)+'.'}]};
+  }
+  const price=kind==='first'?ri(200,500)*1000:kind==='firstfail'?ri(510,800)*1000:ri(150,1200)*1000;
+  if(kind==='first'){
+    const tax=Math.max(0,price-300000)*.05;
+    return{q:'A first-time buyer purchases a main home in England for '+money(price)+'. Work out the SDLT.',
+     steps:[
+      {label:'Amount above the nil band',ans:Math.max(0,price-300000),hint:'First-time buyer relief: 0% on the first £300,000 where the price is £500,000 or less; the excess is '+money(Math.max(0,price-300000))+'.'},
+      {label:'Total SDLT',ans:tax,hint:'5% on the excess: '+money(tax)+'.'}]};
+  }
+  const {tax:sliceTax,parts}=bandTax(price,bands);
+  const surcharge=kind==='additional'?price*.05:0,tax=sliceTax+surcharge;
+  const q=kind==='firstfail'
+    ?'A first-time buyer purchases a main home in England for '+money(price)+'. Work out the SDLT.'
+    :kind==='replacement'
+    ?'A buyer sells her only home and buys a replacement main residence in England for '+money(price)+', completing the sale of the old home on the same day. She owns no other property. Work out the SDLT.'
+    :kind==='additional'
+    ?'A buyer who already owns a home buys an additional property in England for '+money(price)+'. Work out the SDLT.'
+    :'A buyer buys a main home in England for '+money(price)+'. Work out the SDLT.';
+  return{q,steps:[
+    {label:'SDLT at the standard residential bands',ans:sliceTax,hint:(kind==='firstfail'?'TRAP: first-time buyer relief is lost entirely if the price exceeds £500,000 — the standard bands apply to the whole price, not just the excess. ':'Bands: 0% to £125,000, 2% to £250,000, 5% to £925,000, 10% to £1.5m, 12% above. ')+parts.join('; ')+' = '+money(sliceTax)+'.'},
+    ...(kind==='additional'?[{label:'Additional-property surcharge',ans:surcharge,hint:'5% of the whole price (not just the excess over a band): 5% × '+money(price)+' = '+money(surcharge)+'.'}]:[]),
+    {label:'Total SDLT',ans:tax,hint:(kind==='replacement'?'TRAP avoided: replacing a main residence sold the same day attracts no additional-property surcharge. ':'')+'Total '+money(tax)+'. Return and payment within 14 days of completion.'}]};
 }
 function iht(){
-  const kind=pick(['estate','estate','pet','charity']);
-  if(kind==='pet'){
+  const kind=pick(['estate','pet','charity','charityfail','rnrbtaper','petused']);
+  if(kind==='pet'||kind==='petused'){
     const gift=ri(400,900)*1000,years=pick([3.5,4.5,5.5,6.5]);
     const taper={3.5:.2,4.5:.4,5.5:.6,6.5:.8}[years];
-    const excess=Math.max(0,gift-3000-3000-325000);
+    const exempt=kind==='petused'?3000:6000;
+    const excess=Math.max(0,gift-exempt-325000);
     const taxBefore=excess*.4,tax=taxBefore*(1-taper);
-    return{q:'A donor gives '+money(gift)+' to her son, using this year\u2019s and last year\u2019s annual exemptions, then dies '+years+' years later. She made no other gifts and her nil rate band is intact. Work out the IHT on the failed PET.',
+    return{q:'A donor gives '+money(gift)+' to her son'+(kind==='petused'?'. She had already used last year\u2019s annual exemption on another gift, but this year\u2019s is available':', using this year\u2019s and last year\u2019s annual exemptions')+', then dies '+years+' years later. She made no other gifts and her nil rate band is intact. Work out the IHT on the failed PET.',
      steps:[
-      {label:'Chargeable value after annual exemptions',ans:gift-6000,hint:money(gift)+' − £3,000 − £3,000 (current and previous year) = '+money(gift-6000)+'.'},
-      {label:'Excess over the £325,000 nil rate band',ans:excess,hint:'The gift uses the NRB first: '+money(gift-6000)+' − £325,000 = '+money(excess)+'.'},
-      {label:'Tax at 40% before taper relief',ans:taxBefore,hint:money(excess)+' × 40% = '+money(taxBefore)+'.'},
-      {label:'Tax after taper relief ('+(taper*100)+'% off)',ans:tax,hint:'Death '+years+' years after the gift: taper relief cuts the tax (not the value) by '+(taper*100)+'%. '+money(taxBefore)+' × '+(1-taper)+' = '+money(tax)+'.'}]};
+      {label:'Chargeable value',ans:gift-exempt,hint:kind==='petused'?'TRAP: the annual exemption can only be carried forward one year, and last year\u2019s was already used — so only one £3,000 exemption: '+money(gift)+' − £3,000 = '+money(gift-exempt)+'.':money(gift)+' − £3,000 − £3,000 (current year plus one year carried forward) = '+money(gift-exempt)+'.'},
+      {label:'Excess over the nil rate band',ans:excess,hint:'The failed PET uses the £325,000 NRB first (in chronological order): '+money(gift-exempt)+' − £325,000 = '+money(excess)+'. This also eats into the NRB left for the death estate.'},
+      {label:'Tax before taper relief',ans:taxBefore,hint:money(excess)+' × 40% = '+money(taxBefore)+'.'},
+      {label:'Tax after taper relief',ans:tax,hint:'TRAP: taper relief reduces the TAX, not the value of the gift. Death '+years+' years after the gift cuts the tax by '+(taper*100)+'%: '+money(taxBefore)+' × '+(1-taper)+' = '+money(tax)+'. No taper at all within 3 years.'}]};
+  }
+  if(kind==='rnrbtaper'){
+    const estate=ri(2100,2800)*1000,home=ri(600,1000)*1000;
+    const rnrb=Math.max(0,175000-Math.floor((estate-2000000)/2));
+    const taxable=Math.max(0,estate-325000-rnrb),tax=taxable*.4;
+    return{q:'D dies leaving an estate of '+money(estate)+', including a home worth '+money(home)+' left to her children. No lifetime gifts; nil rate band intact. Work out the IHT.',
+     steps:[
+      {label:'Residence nil rate band available',ans:rnrb,hint:'TRAP: the RNRB tapers away for estates over £2m — reduced by £1 for every £2 over £2,000,000. Excess '+money(estate-2000000)+' halves to '+money((estate-2000000)/2)+', so RNRB is £175,000 − '+money((estate-2000000)/2)+' = '+money(rnrb)+(rnrb===0?' (fully tapered away).':'.')},
+      {label:'Taxable estate',ans:taxable,hint:money(estate)+' − £325,000 NRB − '+money(rnrb)+' RNRB = '+money(taxable)+'.'},
+      {label:'IHT',ans:tax,hint:money(taxable)+' × 40% = '+money(tax)+'.'}]};
   }
   const estate=ri(500,1600)*1000,home=pick([0,ri(200,500)*1000]);
   const rnrb=home?Math.min(175000,home):0;
-  const charity=kind==='charity'?Math.round(estate*.12/1000)*1000:0;
+  const charity=kind==='charity'?Math.round(estate*.12/1000)*1000:kind==='charityfail'?Math.round(estate*.05/1000)*1000:0;
   const taxable=Math.max(0,estate-charity-325000-rnrb);
   const rate=kind==='charity'?.36:.4;
   const tax=taxable*rate;
   return{q:'D dies leaving an estate of '+money(estate)+(home?', including a home worth '+money(home)+' left to her children':'')+(charity?', with '+money(charity)+' left to charity':'')+'. No lifetime gifts; nil rate band intact. Work out the IHT.',
    steps:[
-    ...(charity?[{label:'Estate after the charity exemption',ans:estate-charity,hint:'Charity gifts are exempt: '+money(estate)+' − '+money(charity)+' = '+money(estate-charity)+'. At least 10% to charity also cuts the rate to 36%.'}]:[]),
-    {label:'Residence nil rate band available',ans:rnrb,hint:home?'RNRB up to £175,000 where a home passes to direct descendants (estate under £2m, so no taper).':'No home to direct descendants, so no RNRB.'},
-    {label:'Taxable estate after NRB'+(home?' and RNRB':''),ans:taxable,hint:money(estate-charity)+' − £325,000'+(rnrb?' − '+money(rnrb):'')+' = '+money(taxable)+'.'},
-    {label:'IHT at '+(rate*100)+'%',ans:tax,hint:money(taxable)+' × '+(rate*100)+'% = '+money(tax)+'.'}]};
+    ...(charity?[{label:'Estate after the charity exemption',ans:estate-charity,hint:'Charity gifts are exempt: '+money(estate)+' − '+money(charity)+' = '+money(estate-charity)+'.'}]:[]),
+    {label:'Residence nil rate band available',ans:rnrb,hint:home?'RNRB up to £175,000 where a home passes to direct descendants (estate under £2m, so no taper). TRAP: it is capped at the value of the home.':'No home to direct descendants, so no RNRB — the NRB alone applies.'},
+    {label:'Taxable estate',ans:taxable,hint:money(estate-charity)+' − £325,000 NRB'+(rnrb?' − '+money(rnrb)+' RNRB':'')+' = '+money(taxable)+'.'},
+    {label:'IHT',ans:tax,hint:(kind==='charityfail'?'TRAP: the 36% rate needs at least 10% of the baseline estate to go to charity. '+money(charity)+' is well under 10% here, so the rate stays 40%: ':kind==='charity'?'At least 10% of the baseline estate goes to charity, so the reduced 36% rate applies to the whole taxable estate: ':'')+money(taxable)+' × '+(rate*100)+'% = '+money(tax)+'.'}]};
 }
 function corpTax(){
+  const kind=pick(['plain','plain','assoc','assoc','augmented']);
   const profits=pick([ri(20,50),ri(60,240),ri(60,240),ri(260,900)])*1000;
-  let tax,note;
-  if(profits<=50000){tax=profits*.19;note='Profits of £50,000 or less: small profits rate 19%.'}
-  else if(profits>250000){tax=profits*.25;note='Profits over £250,000: main rate 25%.'}
-  else{const relief=(250000-profits)*3/200;tax=profits*.25-relief;note='Marginal relief: 25% less (3/200 × ('+money(250000)+' − '+money(profits)+')).'}
-  const steps=[{label:'Tax at '+(profits<=50000?'19%':'25%')+' before any marginal relief',ans:profits*(profits<=50000?.19:.25),hint:note}];
-  if(profits>50000&&profits<=250000)steps.push({label:'Marginal relief',ans:(250000-profits)*3/200,hint:'3/200 × '+money(250000-profits)+' = '+money((250000-profits)*3/200)+'. Effective marginal rate in the taper is 26.5%.'});
+  const nAssoc=kind==='assoc'?pick([1,2,3]):0;
+  const divs=kind==='augmented'?ri(30,150)*1000:0;
+  const augmented=profits+divs;
+  const lower=50000/(nAssoc+1),upper=250000/(nAssoc+1);
+  let tax,relief=0;
+  if(augmented<=lower)tax=profits*.19;
+  else if(augmented>upper)tax=profits*.25;
+  else{relief=(upper-augmented)*3/200*(profits/augmented);tax=profits*.25-relief}
+  const steps=[];
+  if(kind==='assoc')steps.push({label:'Lower limit',ans:lower,hint:'TRAP: the £50,000/£250,000 limits are divided by the number of companies in the group — this company plus '+nAssoc+' associated compan'+(nAssoc===1?'y':'ies')+' makes '+(nAssoc+1)+'. Lower limit £50,000 ÷ '+(nAssoc+1)+' = '+money(lower)+'; upper limit £250,000 ÷ '+(nAssoc+1)+' = '+money(upper)+'.'});
+  if(kind==='augmented')steps.push({label:'Augmented profits',ans:augmented,hint:'TRAP: dividends from non-group companies count towards augmented profits, which set the rate and marginal relief — even though the dividends themselves are not taxed again. '+money(profits)+' + '+money(divs)+' = '+money(augmented)+'.'});
+  steps.push({label:'Tax before marginal relief',ans:profits*(augmented<=lower?.19:.25),hint:augmented<=lower?'Augmented profits at or below the lower limit: small profits rate 19% on taxable profits.':'Main rate 25% on taxable profits, before any marginal relief.'});
+  if(relief>0)steps.push({label:'Marginal relief',ans:relief,hint:'3/200 × ('+money(upper)+' − '+money(augmented)+')'+(divs?' × '+money(profits)+' ÷ '+money(augmented)+' (taxable/augmented profits)':'')+' = '+money(relief)+'. Effective marginal rate in the taper is 26.5% for a standalone company.'});
   steps.push({label:'Corporation tax payable',ans:tax,hint:'Payable '+money(tax)+', normally within 9 months and 1 day of the end of the accounting period.'});
-  return{q:'A company has taxable profits of '+money(profits)+' for its accounting period (no associated companies). Work out the corporation tax.',steps};
+  const q=kind==='assoc'
+    ?'A company has taxable profits of '+money(profits)+' and '+nAssoc+' associated compan'+(nAssoc===1?'y':'ies')+'. Work out the corporation tax.'
+    :kind==='augmented'
+    ?'A company has taxable profits of '+money(profits)+' and receives dividends of '+money(divs)+' from companies outside its group. It has no associated companies. Work out the corporation tax.'
+    :'A company has taxable profits of '+money(profits)+' for its accounting period (no associated companies). Work out the corporation tax.';
+  return{q,steps};
 }
 function vat(){
-  const kind=pick(['net','inclusive']);
+  const kind=pick(['net','inclusive','partial','blocked']);
+  if(kind==='partial'){
+    const outTaxable=ri(120,300)*1000,outExempt=ri(20,120)*1000;
+    const inTaxable=ri(2,8)*1000,inExempt=ri(3,20)*1000,residual=ri(4,12)*1000;
+    const pct=Math.round(outTaxable/(outTaxable+outExempt)*100);
+    const recoverable=inTaxable+residual*pct/100;
+    const output=outTaxable*.2,net=output-recoverable;
+    return{q:'A partly exempt business makes standard-rated sales of '+money(outTaxable)+' (excl VAT) and exempt supplies of '+money(outExempt)+' in a quarter. Input VAT is '+money(inTaxable)+' directly attributable to taxable supplies, '+money(inExempt)+' directly attributable to exempt supplies, and '+money(residual)+' residual (overheads). Work out the VAT payable.',
+     steps:[
+      {label:'Output tax',ans:output,hint:'20% of taxable sales only — exempt supplies carry no output tax: 20% × '+money(outTaxable)+' = '+money(output)+'.'},
+      {label:'Recoverable input tax',ans:recoverable,hint:'TRAP: input tax on exempt supplies ('+money(inExempt)+') is blocked. Directly taxable input tax is fully recoverable; residual input tax is recovered in the proportion of taxable to total supplies: '+money(outTaxable)+' ÷ '+money(outTaxable+outExempt)+' ≈ '+pct+'%. So '+money(inTaxable)+' + '+pct+'% × '+money(residual)+' = '+money(recoverable)+'.'},
+      {label:'Net VAT payable',ans:net,hint:money(output)+' − '+money(recoverable)+' = '+money(net)+'.'}]};
+  }
+  if(kind==='blocked'){
+    const sales=ri(80,300)*1000,purchases=ri(20,80)*1000,car=pick([4000,6000,8000]),ent=pick([1000,2000,3000]);
+    const out=sales*.2,inp=purchases*.2,net=out-inp;
+    return{q:'A VAT-registered business makes standard-rated sales of '+money(sales)+' (excl VAT) and buys standard-rated supplies of '+money(purchases)+' (excl VAT) in a quarter. The purchase invoices also show VAT of '+money(car)+' on a new car for a director (available for private use) and '+money(ent)+' on entertaining UK clients. Work out the VAT payable.',
+     steps:[
+      {label:'Output tax',ans:out,hint:'20% × '+money(sales)+' = '+money(out)+'.'},
+      {label:'Recoverable input tax',ans:inp,hint:'TRAP: VAT on cars available for private use and on entertaining UK clients is blocked — neither the '+money(car)+' nor the '+money(ent)+' is recoverable. Only 20% × '+money(purchases)+' = '+money(inp)+' counts.'},
+      {label:'Net VAT payable',ans:net,hint:money(out)+' − '+money(inp)+' = '+money(net)+', due 1 month and 7 days after the quarter.'}]};
+  }
   const sales=ri(40,300)*1000,purchases=ri(10,Math.floor(sales/1000)-5)*1000;
   if(kind==='net'){
     const out=sales*.2,inp=purchases*.2,net=out-inp;
     return{q:'A VAT-registered business makes standard-rated sales of '+money(sales)+' (excl VAT) and buys standard-rated supplies of '+money(purchases)+' (excl VAT) in a quarter. Work out the VAT payable.',
      steps:[
-      {label:'Output tax (20% of sales)',ans:out,hint:'20% × '+money(sales)+' = '+money(out)+'.'},
-      {label:'Input tax (20% of purchases)',ans:inp,hint:'20% × '+money(purchases)+' = '+money(inp)+'.'},
-      {label:'Net VAT payable to HMRC',ans:net,hint:money(out)+' − '+money(inp)+' = '+money(net)+', due 1 month and 7 days after the quarter.'}]};
+      {label:'Output tax',ans:out,hint:'20% × '+money(sales)+' = '+money(out)+'.'},
+      {label:'Input tax',ans:inp,hint:'20% × '+money(purchases)+' = '+money(inp)+'.'},
+      {label:'Net VAT payable',ans:net,hint:money(out)+' − '+money(inp)+' = '+money(net)+', due 1 month and 7 days after the quarter.'}]};
   }
   const gross=ri(60,360)*1000,vatAmt=gross/6,net=gross-vatAmt;
   return{q:'A business sells goods for '+money(gross)+' including VAT at 20%. Work out the VAT element and the net amount.',
    steps:[
-    {label:'VAT element (1/6 of the gross)',ans:vatAmt,hint:'VAT-inclusive price: the VAT fraction at 20% is 1/6. '+money(gross)+' ÷ 6 = '+money(vatAmt)+'.'},
-    {label:'Net (excl VAT) amount',ans:net,hint:money(gross)+' − '+money(vatAmt)+' = '+money(net)+'.'}]};
+    {label:'VAT element',ans:vatAmt,hint:'TRAP: do not take 20% of the gross. The VAT fraction at 20% is 1/6: '+money(gross)+' ÷ 6 = '+money(vatAmt)+'.'},
+    {label:'Net amount',ans:net,hint:money(gross)+' − '+money(vatAmt)+' = '+money(net)+'.'}]};
 }
 const G=[
  {k:'txit',s:'Business Law & Practice',t:'Income tax calculation',f:incomeTax},
@@ -1069,6 +1206,57 @@ const G=[
  {k:'txct',s:'Business Law & Practice',t:'Corporation tax calculation',f:corpTax},
  {k:'txvat',s:'Business Law & Practice',t:'VAT calculation',f:vat}];
 return{G,money}})();
+
+/* ---------- tax calculator (practise working; never reveals answers) ---------- */
+const CALC={expr:'',mem:0,justEq:false};
+function calcEval(src){
+  const t=String(src).replace(/,/g,'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  let i=0;
+  const peek=()=>t[i];
+  function parseExpr(){let v=parseTerm();while(peek()==='+'||peek()==='-'){const op=t[i++];const r=parseTerm();v=op==='+'?v+r:v-r}return v}
+  function parseTerm(){let v=parseFactor();while(peek()==='*'||peek()==='/'){const op=t[i++];const r=parseFactor();v=op==='*'?v*r:v/r}return v}
+  function parseFactor(){
+    let v;
+    if(peek()==='-'){i++;v=-parseFactor()}
+    else if(peek()==='+'){i++;v=parseFactor()}
+    else if(peek()==='('){i++;v=parseExpr();if(peek()!==')')throw new Error('bracket');i++}
+    else{const m=/^\d*\.?\d+/.exec(t.slice(i));if(!m)throw new Error('number');i+=m[0].length;v=parseFloat(m[0])}
+    while(peek()==='%'){i++;v=v/100}
+    return v;
+  }
+  const v=parseExpr();
+  if(i<t.length)throw new Error('trailing');
+  if(!isFinite(v))throw new Error('range');
+  return v;
+}
+function calcFmt(v){return String(Math.round(v*1e10)/1e10)}
+function calcHTML(){
+  const keys=['MC','MR','M+','⌫','C','(',')','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','%','='];
+  return '<div class="calc" id="calc"><button class="ctog" data-calc="toggle" aria-expanded="false">🧮 Calculator</button><div class="cbody">'
+   +'<div class="cmem" id="calcMem">'+(CALC.mem?'M = '+esc(calcFmt(CALC.mem)):'')+'</div>'
+   +'<div class="cdisp" id="calcDisp" tabindex="0" aria-label="Calculator display. Focus here and type to calculate.">'+esc(CALC.expr||'0')+'</div>'
+   +'<div class="cgrid">'+keys.map(k=>'<button data-calc="'+k+'" class="'+(k==='='?'eq':['MC','MR','M+'].includes(k)?'mem':'+−×÷%()'.includes(k)?'op':'')+'" aria-label="Calculator '+k+'">'+k+'</button>').join('')+'</div>'
+   +'<p class="kbd" style="margin:6px 0 0">Tap keys, or focus the display and type. % divides by 100.</p></div></div>';
+}
+function calcPress(k){
+  const disp=document.getElementById('calcDisp'),mem=document.getElementById('calcMem');
+  if(k==='toggle'){const c=document.getElementById('calc');c.classList.toggle('open');const b=c.querySelector('.ctog');if(b)b.setAttribute('aria-expanded',c.classList.contains('open'));return}
+  if(k==='C')CALC.expr='';
+  else if(k==='⌫')CALC.expr=CALC.expr.slice(0,-1);
+  else if(k==='MC')CALC.mem=0;
+  else if(k==='MR'){CALC.expr=(CALC.justEq?'':CALC.expr)+calcFmt(CALC.mem);CALC.justEq=false}
+  else if(k==='M+'){try{CALC.mem+=calcEval(CALC.expr||'0')}catch(e){toast('Nothing to add to memory yet');return}}
+  else if(k==='='){try{CALC.expr=calcFmt(calcEval(CALC.expr));CALC.justEq=true}catch(e){toast('That does not compute — check brackets');return}}
+  else{if(CALC.justEq&&/[0-9.(]/.test(k))CALC.expr='';CALC.justEq=false;CALC.expr+=k}
+  if(disp)disp.textContent=CALC.expr||'0';
+  if(mem)mem.textContent=CALC.mem?'M = '+calcFmt(CALC.mem):'';
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.id!=='calcDisp')return;
+  const map={'Enter':'=','=':'=','Backspace':'⌫','Escape':'C','*':'×','/':'÷','-':'−'};
+  const k=map[e.key]||e.key;
+  if(/^[0-9.+%()×÷−]$/.test(k)||['=','⌫','C'].includes(k)){e.preventDefault();calcPress(k)}
+});
 function txPool(){const subs=new Set([...ui.sel].map(k=>k.split('||')[0]));const g=TX.G.filter(x=>subs.has(x.s));return g.length?g:TX.G}
 function txNext(){
   const p=txPool();S.tx=S.tx||{};const recent=new Set(Q.slice(-Math.min(4,p.length-1)).map(q=>q.g&&q.g.k));
@@ -1080,7 +1268,7 @@ function txNext(){
 function txShow(){
   const q=Q[qi],{g,o}=q;phase='front';const s=SUBJ.find(x=>x.n===g.s);
   studyEl.innerHTML=progress()+'<article class="card"><div class="crumb"><span class="sw" style="background:'+s.col+'"></span>'+esc(g.s)+' · Tax calculations</div><h2>'+esc(g.t)+'</h2>'
-   +'<div class="prompt" style="font-size:1.08em">'+esc(o.q)+'</div><div id="txSteps"></div><div id="txOut"></div></article>';
+   +'<div class="txwrap"><div><div class="prompt" style="font-size:1.08em">'+esc(o.q)+'</div><div id="txSteps"></div><div id="txOut"></div></div>'+calcHTML()+'</div></article>';
   txStep();
 }
 function txStep(){
@@ -1115,7 +1303,7 @@ function txAdvance(){
 const QSUBJ1=['Business Law and Practice','Contract Law','Dispute Resolution','Legal System of England and Wales; Constitutional and Administrative Law (including EU law)','Legal Services','Professional Conduct','Tort Law'];
 const QSUBJ2=['Criminal Law','Criminal Practice','Land Law','Property Practice','Solicitors Accounts','Trusts Law','Wills and the Administration of Estates'];
 const QSHORT={'Business Law and Practice':'Business','Contract Law':'Contract','Legal System of England and Wales; Constitutional and Administrative Law (including EU law)':'Legal System & Constitutional','Tort Law':'Tort','Trusts Law':'Trusts','Wills and the Administration of Estates':'Wills & Estates'};
-const QPROVS=['QLTS','ReviseSQE','SRA','The100','BOO'];
+const QPROVS=['QLTS','ReviseSQE','SRA','The100','BPP'];
 const QINT={1:1,2:3,3:7,4:14,5:30};
 let QB=null,QBYID=null,QBPromise=null,QBError=null;
 const QBANK_FILES=['qbank1.js','qbank2.js','qbank3.js','qbank4.js'];
@@ -1123,7 +1311,7 @@ function assembleQBank(){
   const meta=window.QBANK_META,parts=window.QBANK_PARTS;
   if(!meta||!parts||parts.length<QBANK_FILES.length||parts.some(x=>!Array.isArray(x)))return null;
   const rows=parts.flat();
-  QB=rows.map(r=>({id:r[0],mock:meta.mocks[r[1]][0],mockName:meta.mocks[r[1]][1],provider:meta.mocks[r[1]][2],n:r[2],paper:'FLK'+r[3],subject:meta.subjects[r[4]],correct:'ABCDE'[r[5]],stem:r[6],options:Object.fromEntries(r[7].map((v,i)=>['ABCDE'[i],v])),expl:r[8],tagUnsure:!!r[9]}));
+  QB=rows.map(r=>({id:r[0],mock:meta.mocks[r[1]][0],mockName:meta.mocks[r[1]][1].replace(/^BOO\b/,'BPP'),provider:meta.mocks[r[1]][2]==='BOO'?'BPP':meta.mocks[r[1]][2],n:r[2],paper:'FLK'+r[3],subject:meta.subjects[r[4]],correct:'ABCDE'[r[5]],stem:r[6],options:Object.fromEntries(r[7].map((v,i)=>['ABCDE'[i],v])),expl:r[8],tagUnsure:!!r[9]}));
   QBYID=Object.fromEntries(QB.map(q=>[q.id,q]));
   return QB;
 }
@@ -1199,7 +1387,7 @@ function renderQuizCfg(){
    '<div class="lbl">Quiz style</div>'
   +qSeg([['srs','SRS','Leitner boxes, due first'],['practice','Practice','your pick of pool'],['exam','Exam','timed, marked at the end'],['revenge','Revenge','questions you last got wrong']],c.style,'qstyle')
   +'<div class="lbl">Questions</div>'
-  +qSeg([[10,'10'],[20,'20'],[30,'30'],[50,'50'],[90,'90 · full paper']],c.count,'qcount')
+  +qSeg([[10,'10'],[20,'20'],[30,'30'],[50,'50'],[90,'90 · full paper'],['inf','∞ Infinite','until you press End']],c.count,'qcount')
   +'<div class="lbl">Paper</div>'
   +qSeg([['all','FLK1 + FLK2'],['FLK1','FLK1 only'],['FLK2','FLK2 only']],c.paper,'qpaper')
   +(c.style==='practice'
@@ -1226,8 +1414,8 @@ function renderQuizCfg(){
 }
 document.getElementById('quizCfg').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const c=ui.q,d=b.dataset;
-  if(d.qstyle)c.style=d.qstyle;
-  else if(d.qcount)c.count=+d.qcount;
+  if(d.qstyle){c.style=d.qstyle;if(c.style==='exam'&&c.count==='inf'){c.count=20;toast('Exam is fixed-length — set to 20 questions')}}
+  else if(d.qcount){c.count=d.qcount==='inf'?'inf':+d.qcount;if(c.count==='inf'&&c.style==='exam'){c.style='practice';toast('Infinite runs as Practice — Exam stays timed and fixed-length')}}
   else if(d.qpaper)c.paper=d.qpaper;
   else if(d.qpool)c.pool=d.qpool;
   else if(d.qfb)c.feedback=d.qfb;
@@ -1268,12 +1456,12 @@ function startQuiz(ids,style){
   if(!ensureQBank()){toast('Loading question bank…');loadQBank().then(()=>startQuiz(ids,style)).catch(()=>toast('Could not load the question bank'));return}
   let list,srcIds=null;
   if(ids&&ids.length){srcIds=ids;list=ids.map(id=>QBYID[id]).filter(q=>q&&!isQuar(q.id))}
-  else list=quizPool().slice(0,ui.q.count);
+  else list=ui.q.count==='inf'?quizPool():quizPool().slice(0,ui.q.count);
   if(!list.length){toast('No questions match those picks');return}
   const st=style||ui.q.style;
   Q=list.map(q=>({quiz:q,c:{id:q.id,s:q.subject,c:q.mockName,t:q.id},picked:null,checked:false,guessed:false,flagged:false,recorded:false,correct:null}));
   qi=0;
-  sess={n:0,good:0,gr:0,start:S.pts,again:[],quiz:true,style:st,total:Q.length,srcIds,
+  sess={n:0,good:0,gr:0,start:S.pts,again:[],quiz:true,style:st,total:Q.length,infinite:!ids&&ui.q.count==='inf',srcIds,
     feedback:st==='exam'?'end':st==='practice'&&!ids?ui.q.feedback:'each',
     startedAt:Date.now(),deadline:st==='exam'?Date.now()+Q.length*1.7*60000:null,timer:null,finished:false,endedEarly:false};
   ui.mode='quiz';saveUi();
@@ -1285,12 +1473,27 @@ function startQuiz(ids,style){
   quizShow();
 }
 const fmtClock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+function quizRefill(){
+  let base=quizPool();if(!base.length)base=shuffle(quizEligible());
+  const recent=new Set(Q.slice(-Math.max(0,Math.min(5,base.length-1))).map(x=>x.quiz.id));
+  let pool=base.filter(q=>!recent.has(q.id));
+  if(!pool.length)pool=base;
+  if(!pool.length&&Q.length)pool=[Q[Q.length-1].quiz];
+  pool.forEach(q=>Q.push({quiz:q,c:{id:q.id,s:q.subject,c:q.mockName,t:q.id},picked:null,checked:false,guessed:false,flagged:false,recorded:false,correct:null}));
+  sess.total=Q.length;
+  return pool.length>0;
+}
+function quizAdvance(){
+  if(qi+1>=sess.total&&sess.infinite&&!quizRefill()){finishQuiz(false);return}
+  if(qi+1<sess.total){qi++;quizShow()}else finishQuiz(false);
+}
 function quizProgress(){
   const answered=Q.filter(x=>x.checked||x.picked).length;
   const score=sess.feedback==='each'?sess.good+' correct so far':answered+' answered';
   const timer=sess.deadline?'<span id="qTimer" style="font-weight:700">⏱ '+fmtClock(sess.deadline-Date.now())+'</span>':'';
-  return '<div class="prog"><span>Question '+(qi+1)+' of '+sess.total+' · '+score+' · '+sess.gr+' pts</span>'+timer+'<button class="go" style="font-size:16px;padding:8px 18px;min-height:44px" data-act="qend">End</button></div>'
-   +'<div class="pbar" style="margin-bottom:12px"><i style="width:'+Math.round((qi)/sess.total*100)+'%"></i></div>';
+  return '<div class="prog"><span>Question '+(qi+1)+(sess.infinite?' · ∞':' of '+sess.total)+' · '+score+' · '+sess.gr+' pts</span>'+timer+'<button class="go" style="font-size:16px;padding:8px 18px;min-height:44px" data-act="qend">End</button></div>'
+   +'<div class="pbar" style="margin-bottom:12px"><i style="width:'+(sess.infinite?100:Math.round((qi)/sess.total*100))+'%"></i></div>';
 }
 function quizShow(){
   const item=Q[qi],q=item.quiz;phase=item.checked?'done':'front';
@@ -1314,14 +1517,14 @@ function quizShow(){
     const s=qSt(q.id);
     h+='<div class="box '+(item.correct?'hook':'ex')+'"><h3 class="px">'+(item.correct?'Correct':'Incorrect — the answer is '+q.correct)+'</h3>'+qParas(q.expl)
       +'<p class="mini" style="white-space:normal;margin:8px 0 0">'+esc(item.sched||'')+(s?' Box '+s.b+' of 5.':'')+'</p></div>'
-      +'<div class="row" style="margin-top:14px"><button class="go" data-act="qnext">'+(qi+1<sess.total?'Next question':'See results')+'</button></div><p class="kbd">Keys: space for next, B to bookmark.</p>';
+      +'<div class="row" style="margin-top:14px"><button class="go" data-act="qnext">'+(sess.infinite||qi+1<sess.total?'Next question':'See results')+'</button></div><p class="kbd">Keys: space for next, B to bookmark.</p>';
   }else if(each){
     h+='<div class="row" style="margin-top:14px"><button class="go" data-act="qcheck"'+(item.picked?'':' disabled')+'>Check answer</button></div><p class="kbd">Keys: A–E to pick, Enter to check, B to bookmark.</p>';
   }else{
     h+='<div class="row" style="margin-top:14px">'
       +(qi>0?'<button class="ghost" data-act="qprev">Previous</button>':'')
-      +(qi+1<sess.total?'<button class="go" data-act="qnext">Next</button>':'')
-      +'<button class="'+(qi+1<sess.total?'ghost':'go')+'" data-act="qfinish">Finish '+(sess.style==='exam'?'exam':'practice')+'</button></div>'
+      +((sess.infinite||qi+1<sess.total)?'<button class="go" data-act="qnext">Next</button>':'')
+      +'<button class="'+((sess.infinite||qi+1<sess.total)?'ghost':'go')+'" data-act="qfinish">Finish '+(sess.style==='exam'?'exam':'practice')+'</button></div>'
       +'<p class="kbd">Keys: A–E to pick, Enter for next, B to bookmark. '+(sess.style==='exam'?'Marking happens when you finish.':'Feedback comes at the end.')+'</p>';
   }
   studyEl.innerHTML=h+'</article>';
@@ -1381,7 +1584,7 @@ function reportQuizQuestion(item){
   if(reason===null)return;
   S.qquar=S.qquar||{};S.qquar[q.id]={reason:reason.trim()||'Reported',t:Date.now()};
   persist();toast('Quarantined. It will not appear in quizzes until restored under Customise.');
-  if(sess&&sess.quiz&&!sess.finished){if(qi+1<sess.total){qi++;quizShow()}else finishQuiz(false)}
+  if(sess&&sess.quiz&&!sess.finished)quizAdvance()
 }
 function renderBookmarks(){
   const el=document.getElementById('bookmarks');if(!ensureQBank()){el.innerHTML='<h2>Bookmarks</h2>'+qBankLoadingHTML();loadQBank().then(()=>renderBookmarks()).catch(()=>renderBookmarks());return}
@@ -1469,7 +1672,7 @@ function renderSetup(){
   document.getElementById('toughN').textContent=toughList().length?'('+toughList().length+')':'';
   document.getElementById('selCount').textContent='('+ui.sel.size+' picked)';
   const all=ui.sel.size===SECS.length&&ui.filter==='all';document.getElementById('poolTxt').textContent=!ui.sel.size?'Pick at least one section under Customise.':(all?'All '+p.length+' cards, due ones first':p.length+' cards in your selection')+' · '+(ui.mode==='drill'?'Number drill':'Fill the gaps');if(ui.mode==='tax')document.getElementById('poolTxt').textContent=p.length+' calculation types (income tax, CGT, SDLT, IHT, corporation tax, VAT) with randomised figures · Tax calculations';else if(ui.mode==='time')document.getElementById('poolTxt').textContent=ui.sel.size?p.length+' deadline types from your picked subjects (BLP and DR) · Count the time':'Count the time: all '+p.length+' BLP and DR deadline types';
-  if(ui.mode==='quiz'){const want=Math.min(ui.q.count,p.length);
+  if(ui.mode==='quiz'){const want=ui.q.count==='inf'?'∞':Math.min(ui.q.count,p.length);
     document.getElementById('poolTxt').textContent=p.length?want+' questions · Quiz · '+({srs:'SRS, due first',practice:'Practice',exam:'Exam, '+Math.round(want*1.7)+' minutes',revenge:'Revenge'}[ui.q.style])+' · '+p.length+' in your selection':'No quiz questions match those picks under Customise.';}
   document.getElementById('start').disabled=!p.length;
 }
@@ -1604,10 +1807,10 @@ studyEl.onclick=e=>{
     const qb=e.target.closest('button');if(!qb)return;const a=qb.dataset.act,item=Q[qi];
     if(a==='qopt'){if(!item.checked){item.picked=qb.dataset.l;quizShow()}return}
     if(a==='qcheck'){quizCheck();return}
-    if(a==='qnext'){if(qi+1<sess.total){qi++;quizShow()}else finishQuiz(false);return}
+    if(a==='qnext'){quizAdvance();return}
     if(a==='qprev'){if(qi>0){qi--;quizShow()}return}
     if(a==='qfinish'){finishQuiz(false);return}
-    if(a==='qend'){if(sess.feedback==='each')sess.endedEarly=true;finishQuiz(false);return}
+    if(a==='qend'){if(sess.feedback==='each'||sess.infinite)sess.endedEarly=true;finishQuiz(false);return}
     if(a==='qbm'){toggleQBm(item.quiz.id);quizShow();return}
     if(a==='qbmres'){toggleQBm(qb.dataset.id);qb.textContent=isQBm(qb.dataset.id)?'★ Bookmarked':'☆ Bookmark';return}
     if(a==='qguess'){item.guessed=!item.guessed;quizShow();return}
@@ -1627,6 +1830,7 @@ studyEl.onclick=e=>{
   const gt=e.target.closest('.got');if(gt&&phase==='back'){gt.classList.toggle('miss');return}
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.gap!==undefined){openGap(b);return}
+  if(b.dataset.calc){calcPress(b.dataset.calc);return}
   if(b.dataset.act==='txcheck'){txReveal(true);return}
   if(b.dataset.act==='txshow'){txReveal(false);return}
   if(b.dataset.act==='txnext'){txAdvance();return}
@@ -1658,8 +1862,8 @@ document.addEventListener('keydown',e=>{
     if('abcde'.includes(k)&&!item.checked){item.picked=k.toUpperCase();quizShow()}
     else if('12345'.includes(k)&&!item.checked){item.picked='ABCDE'[+k-1];quizShow()}
     else if(k==='b'){toggleQBm(item.quiz.id);quizShow()}
-    else if(k==='enter'){e.preventDefault();if(sess.feedback==='each'&&!item.checked)quizCheck();else if(qi+1<sess.total){qi++;quizShow()}else finishQuiz(false)}
-    else if(k===' '){e.preventDefault();if(item.checked||sess.feedback==='end'){if(qi+1<sess.total){qi++;quizShow()}else finishQuiz(false)}}
+    else if(k==='enter'){e.preventDefault();if(sess.feedback==='each'&&!item.checked)quizCheck();else quizAdvance()}
+    else if(k===' '){e.preventDefault();if(item.checked||sess.feedback==='end')quizAdvance()}
     return;
   }
   if(k===' '){e.preventDefault();if(phase==='front'&&ui.mode==='gaps')studyEl.querySelectorAll('.gap').forEach(openGap);else if(phase==='front'&&ui.mode==='recall')reveal();else if(phase==='txstep'){txAdvance()}else if(phase==='done'){qi++;showCard()}}
