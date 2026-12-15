@@ -1,0 +1,16 @@
+{
+  "name": "Grove: SQE FLK1 & FLK2 Recall",
+  "short_name": "Grove",
+  "id": "/Grove/",
+  "start_url": "/Grove/",
+  "scope": "/Grove/",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "ltr",
+  "background_color": "#f7f1e3",
+  "theme_color": "#4e6c4c",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
