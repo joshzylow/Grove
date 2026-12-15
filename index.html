@@ -111,6 +111,13 @@ u.k{text-decoration:underline 2.5px var(--ul);text-underline-offset:3px}
 .toast{position:fixed;left:50%;top:calc(var(--topH,110px) + 12px);transform:translateX(-50%) translateY(-20px);opacity:0;background:var(--pine);color:#fff;padding:10px 18px;border-radius:12px;font:700 16px "Atkinson Hyperlegible",sans-serif;transition:.35s;pointer-events:none;z-index:9}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .hidden{display:none!important}
+.gap.trb{border-bottom-color:var(--bad);background:light-dark(#fde2e0,#4a1d1a)}
+.got.trb{outline:2px solid var(--bad);background:light-dark(#fde2e0,#4a1d1a)}
+.flagb{border:0;background:transparent;color:var(--soft);font-size:15px;line-height:1;min-width:30px;min-height:30px;padding:2px;vertical-align:-.15em;cursor:pointer;border-radius:6px}
+.flagb.on{color:var(--bad)}.flagb:hover{background:var(--goldbg)}
+.trbl{list-style:none;padding:0;margin:0 0 18px}.trbl li{margin:0 0 10px}
+.trbchip{display:inline-flex;align-items:center;gap:6px;background:light-dark(#fde2e0,#4a1d1a);border:1px solid var(--bad);border-radius:99px;padding:3px 6px 3px 12px;margin:2px 4px 2px 0;font-weight:700}
+.trbchip button{border:0;background:transparent;color:var(--bad);min-width:28px;min-height:28px;font-size:15px;cursor:pointer}
 .got{cursor:pointer}.got.miss{outline:2px solid var(--bad);background:light-dark(#fde2e0,#4a1d1a);text-decoration:line-through 2px var(--bad)}
 #report{text-align:left}#report li{margin:0 0 14px}#report .t{font-weight:700}#report .missed{color:var(--bad);font-weight:700}
 #report textarea{width:100%;min-height:220px;font:14px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);color:var(--ink)}
@@ -317,9 +324,9 @@ const blankable=p=>!/[*\/]/.test(p)&&/[A-Za-z0-9]/.test(p);
 const splitP=p=>{const m=p.match(/^([(\[]*)(.*?)([)\].,;:!?]*)$/);return m?[m[1],m[2],m[3]]:['',p,'']};
 /* plain-text words are counted across the whole rule so a saved word blank keeps its place */
 function gapped(c,sel,words){words=words||new Set();let wi=0,h='',open=null;
-  const flush=()=>{if(open){h+='<button class="gap" data-gap="w'+open.i+'" data-a="'+open.a+'" data-k="w">'+SR+'</button>'+open.post;open=null}};
+  const flush=()=>{if(open){h+='<button class="gap'+(isTrb(c,'w'+open.i,open.a)?' trb':'')+'" data-gap="w'+open.i+'" data-a="'+open.a+'" data-k="w" data-tk="w'+open.i+'">'+SR+'</button>'+open.post;open=null}};
   for(const sg of segs(c.r)){
-    if(sg.m){if(open){const ws=open.ws||'';flush();h+=ws}const{kind,v,vis}=tokInfo(sg.m);h+=sel.has(sg.i)?'<button class="gap" data-gap="'+sg.i+'" data-a="'+v+'" data-k="'+kind+'">'+SR+'</button>':vis;continue}
+    if(sg.m){if(open){const ws=open.ws||'';flush();h+=ws}const{kind,v,vis}=tokInfo(sg.m);h+=sel.has(sg.i)?'<button class="gap'+(isTrb(c,'t'+sg.i,v)?' trb':'')+'" data-gap="'+sg.i+'" data-a="'+v+'" data-k="'+kind+'" data-tk="t'+sg.i+'" title="'+(isTrb(c,'t'+sg.i,v)?'Trouble blank — tap to reveal, then ⚑ to unmark':'Tap to reveal')+'">'+SR+'</button>':vis;continue}
     for(const pc of sg.p.split(/(\s+)/)){
       if(!pc)continue;if(/^\s+$/.test(pc)){if(open)open.ws=pc;else h+=pc;continue}
       const idx=wi++;
@@ -334,11 +341,21 @@ function hashR(r){let h=5381;for(let i=0;i<r.length;i++)h=(h*33^r.charCodeAt(i))
 function keyToks(c){return[...c.r.matchAll(TOKRE)].map((m,i)=>({i,key:m[1]!==undefined||m[3]!==undefined}))}
 /* Key tokens (every number, with its "more than / at least / under" qualifier, and every underlined deciding condition) are always blanked; highlighted terms top up to about 3 gaps. A card you've edited uses your own choice instead. */
 function pickGaps(c){const toks=keyToks(c),cu=custOf(c);
-  if(cu)return new Set(toks.filter(t=>(t.key&&!cu.tr.includes(t.i))||cu.ta.includes(t.i)).map(t=>t.i));
-  const keys=toks.filter(t=>t.key),terms=toks.filter(t=>!t.key).sort(()=>Math.random()-.5);
+  const trb=toks.filter(t=>isTrb(c,'t'+t.i));
+  if(cu)return new Set([...toks.filter(t=>(t.key&&!cu.tr.includes(t.i))||cu.ta.includes(t.i)),...trb].map(t=>t.i));
+  const keys=toks.filter(t=>t.key),terms=toks.filter(t=>!t.key).sort((a,b)=>(isTrb(c,'t'+b.i)?1:0)-(isTrb(c,'t'+a.i)?1:0)||Math.random()-.5);
   const want=keys.length>=3?0:3-keys.length;
-  return new Set([...keys,...terms.slice(0,want)].map(t=>t.i));}
+  return new Set([...keys,...trb,...terms.slice(0,want)].map(t=>t.i));}
 const custWords=c=>{const cu=custOf(c);return new Set(cu?cu.wa:[])};
+/* trouble blanks: S.trb[cardId]={key:answerText}, key t<tokenIndex>|w<wordIndex>; match falls back to answer text */
+const trbOf=c=>(S.trb&&S.trb[c.id])||{};
+const isTrb=(c,key,ans)=>{const m=trbOf(c);return key in m||(ans!=null&&Object.values(m).includes(ans))};
+const trbCount=()=>Object.values(S.trb||{}).reduce((n,m)=>n+Object.keys(m).length,0);
+const hasTrb=c=>Object.keys(trbOf(c)).length>0;
+function toggleTrb(c,key,ans){S.trb=S.trb||{};const m=S.trb[c.id]=S.trb[c.id]||{};
+  const hit=Object.keys(m).find(k=>k===key||m[k]===ans);
+  if(hit){delete m[hit];if(!Object.keys(m).length)delete S.trb[c.id];persist();return false}
+  m[key]=ans;persist();return true}
 function editView(c,sel,words){let wi=0,h='';
   for(const sg of segs(c.r)){
     if(sg.m){const{vis}=tokInfo(sg.m);h+='<span class="et'+(sel.has(sg.i)?' on':'')+'" data-t="'+sg.i+'">'+vis+'</span>';continue}
@@ -916,7 +933,7 @@ function txAdvance(){
 
 /* ---------- setup ---------- */
 const MODES=[['gaps','Fill the gaps','statement with blanks'],['drill','Number drill','pick the right figure'],['time','Count the time','work out the deadline'],['tax','Tax calculations','stepped blanks, figure by figure']];
-const FILTERS=[['all','All cards'],['tough','My tough cards'],['high','Often tested'],['niche','Niche points'],['compare','Look-alike rules'],['bm','Bookmarked'],['due','Due and new only']];
+const FILTERS=[['all','All cards'],['tough','My tough cards'],['high','Often tested'],['niche','Niche points'],['compare','Look-alike rules'],['bm','Bookmarked'],['trb','Trouble blanks'],['due','Due and new only']];
 function secKey(c){return c.s+'||'+c.c}
 const SECS=[];CARDS.forEach(c=>{const k=secKey(c);if(!SECS.includes(k))SECS.push(k)});
 function seg(id,arr,key){
@@ -930,6 +947,7 @@ function pass(c){
   if(ui.filter==='niche')return c.f===1;
   if(ui.filter==='compare')return c.f===2;
   if(ui.filter==='bm')return isBm(c.id);
+  if(ui.filter==='trb')return hasTrb(c);
   if(ui.filter==='due')return !st(c.id)||isDue(c.id);
   if(ui.mode==='drill')return c.r.includes('{{');
   return true;
@@ -1025,8 +1043,8 @@ function showCard(){
   let h=progress()+'<article class="card">'+head(c)+'<h2>'+esc(c.t)+'</h2>';
   if(ui.mode==='read'){phase='back';h+=full(c)+RATE+'<p class="kbd">Keys: 1 to 4 to rate.</p>'}
   else if(ui.mode==='gaps'){
-    const sel=pickGaps(c),wd=custWords(c);Q[qi].sel=sel;
-    h+='<div class="rule" id="gr">'+gapped(c,sel,wd)+'</div><div id="after"><div class="row" style="margin-top:16px"><button class="go" data-act="revealall">Reveal all</button><button class="ghost" data-act="editblanks">Edit blanks</button><button class="ghost" data-act="edittext">Edit text</button></div><p class="kbd">Keys: space to reveal all.</p></div>';
+    const sel=pickGaps(c),wd=new Set([...custWords(c),...Object.keys(trbOf(c)).filter(k=>k[0]==='w').map(k=>+k.slice(1))]);Q[qi].sel=sel;
+    h+='<div class="rule" id="gr">'+gapped(c,sel,wd)+'</div><div id="after"><div class="row" style="margin-top:16px"><button class="go" data-act="revealall">Reveal all</button><button class="ghost" data-act="editblanks">Edit blanks</button><button class="ghost" data-act="edittext">Edit text</button></div><p class="mini" style="white-space:normal;margin-top:10px">Tap a blank to reveal it. Tap ⚑ beside a revealed blank to mark it as one you have trouble memorising — trouble blanks are always blanked and collect under Tough points.</p><p class="kbd">Keys: space to reveal all.</p></div>';
   }
   else if(ui.mode==='recall'){
     const n=numsOf(c).length;
@@ -1038,7 +1056,10 @@ function showCard(){
   }
   studyEl.innerHTML=h+'</article>';
 }
-function openGap(b){const kd=b.dataset.k,e=document.createElement(kd==='n'||kd==='w'?'span':kd==='u'?'u':'mark');e.className=(kd==='n'?'num ':kd==='u'?'k ':kd==='w'?'wv ':'')+'got';e.textContent=b.dataset.a;e.dataset.ans=b.dataset.a;e.title='Tap if you got this wrong';b.replaceWith(e);
+function openGap(b){const kd=b.dataset.k,c=Q[qi].c,key=b.dataset.tk||'',on=isTrb(c,key,b.dataset.a);
+  const e=document.createElement(kd==='n'||kd==='w'?'span':kd==='u'?'u':'mark');e.className=(kd==='n'?'num ':kd==='u'?'k ':kd==='w'?'wv ':'')+'got'+(on?' trb':'');e.textContent=b.dataset.a;e.dataset.ans=b.dataset.a;e.dataset.tk=key;e.title='Tap if you got this wrong';
+  const f=document.createElement('button');f.className='flagb'+(on?' on':'');f.dataset.flag=key;f.dataset.ans=b.dataset.a;f.textContent='⚑';f.title=on?'Trouble blank — tap to unmark':'Mark as trouble blank';f.setAttribute('aria-label',f.title);f.setAttribute('aria-pressed',on);
+  b.replaceWith(e,f);
   if(!studyEl.querySelector('.gap'))gapsDone()}
 function gapsDone(){if(phase!=='front')return;phase='back';const {c}=Q[qi];
   document.getElementById('after').innerHTML='<div class="box hook"><h3 class="px">Memory hook</h3>'+md(c.m)+'</div><div class="box ex"><h3 class="px">In practice</h3>'+md(c.e)+'</div>'+RATE+'<p class="kbd">Keys: 1 to 4 to rate.</p><button class="linkb" data-act="editblanks">Edit blanks on this card</button> · <button class="linkb" data-act="edittext">Edit text</button>'}
@@ -1076,6 +1097,10 @@ function finish(){
 }
 studyEl.onclick=e=>{
   if(phase==='edit'){const t=e.target.closest('.et,.ew');if(t){toggleEdit(t);return}}
+  const fb=e.target.closest('[data-flag]');if(fb){const c=Q[qi].c,on=toggleTrb(c,fb.dataset.flag,fb.dataset.ans);
+    fb.classList.toggle('on',on);fb.setAttribute('aria-pressed',on);fb.title=on?'Trouble blank — tap to unmark':'Mark as trouble blank';
+    const prev=fb.previousElementSibling;if(prev&&prev.classList.contains('got'))prev.classList.toggle('trb',on);
+    toast(on?'Marked as trouble blank ('+trbCount()+' total). Drill them via the Trouble blanks filter.':'Trouble mark removed');return}
   const gt=e.target.closest('.got');if(gt&&phase==='back'){gt.classList.toggle('miss');return}
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.gap!==undefined){openGap(b);return}
@@ -1110,12 +1135,12 @@ document.addEventListener('keydown',e=>{
 });
 let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 const plainR=t=>t.replace(/ \/\/ /g,'; ').replace(/\{\{(.+?)\}\}/g,'$1').replace(/==(.+?)==/g,'$1').replace(/__(.+?)__/g,'$1').replace(/\*\*(.+?)\*\*/g,'$1').replace(/\*(.+?)\*/g,'$1');
-function toughList(){return CARDS.filter(c=>tough(c.id)>0).sort((a,b)=>tough(b.id)-tough(a.id))}
+function toughList(){return CARDS.filter(c=>tough(c.id)>0||hasTrb(c)).sort((a,b)=>(tough(b.id)+Object.keys(trbOf(b)).length*2)-(tough(a.id)+Object.keys(trbOf(a)).length*2))}
 function reportMd(){
   const L=toughList();let out='# Tough points (Grove), '+new Date().toLocaleDateString('en-GB')+'\n';
   SUBJ.forEach(s=>{const cs=L.filter(c=>c.s===s.n);if(!cs.length)return;out+='\n## '+s.n+'\n';
-    cs.forEach(c=>{const d=S.diff[c.id],m=Object.entries(d.m).sort((a,b)=>b[1]-a[1]);
-      out+='\n### '+c.c+': '+c.t+'\n'+(m.length?'- Kept missing: '+m.map(([t,n])=>t+(n>1?' ('+n+'x)':'')).join('; ')+'\n':'')
+    cs.forEach(c=>{const d=S.diff[c.id]||{a:0,h:0,m:{}},m=Object.entries(d.m).sort((a,b)=>b[1]-a[1]),tb=Object.values(trbOf(c));
+      out+='\n### '+c.c+': '+c.t+'\n'+(tb.length?'- Trouble blanks: '+tb.join('; ')+'\n':'')+(m.length?'- Kept missing: '+m.map(([t,n])=>t+(n>1?' ('+n+'x)':'')).join('; ')+'\n':'')
         +((d.a||d.h)?'- Rated '+[d.a?'Again '+d.a+'x':'',d.h?'Hard '+d.h+'x':''].filter(Boolean).join(', ')+'\n':'')+'- Rule: '+plainR(c.r)+'\n- Hook: '+plainR(c.m)+'\n'})});
   return out;
 }
@@ -1131,15 +1156,21 @@ function textEditor(c,el,done){
     done()})}
 function renderReport(){
   const el=document.getElementById('report'),L=toughList(),B=CARDS.filter(c=>isBm(c.id));
+  const trbCards=CARDS.filter(hasTrb);
+  const trbH=trbCards.length?'<h2>Trouble blanks ('+trbCount()+')</h2><p class="lede">Blanks you flagged with ⚑. They are always blanked in Fill the gaps; use the Trouble blanks filter to drill just these cards. Tap ✕ to unmark.</p><ul class="trbl">'
+    +trbCards.map(c=>'<li><div class="t">'+esc(c.t)+'</div><div class="mini">'+esc(c.s)+' · '+esc(c.c)+'</div><div>'
+      +Object.entries(trbOf(c)).map(([k,v])=>'<span class="trbchip">'+esc(v)+'<button data-tu="'+c.id+'|'+k+'" aria-label="Unmark '+esc(v)+'">✕</button></span>').join('')
+      +'</div></li>').join('')+'</ul>':'';
   const bmH=B.length?'<h2>Bookmarked</h2><ul class="bml">'+B.map(c=>'<li><div class="t">'+esc(c.t)+((S.ce||{})[c.id]?' <span class="badge">Edited</span>':'')+'</div><div class="mini">'+esc(c.s)+' · '+esc(c.c)+'</div><div>'+md(c.r)+'</div><div class="row" style="gap:8px;margin-top:6px"><button class="ghost" data-be="'+c.id+'">Edit text</button><button class="ghost" data-bu="'+c.id+'">Remove bookmark</button></div></li>').join('')+'</ul>':'';
-  if(!L.length){el.innerHTML=bmH+'<h2>Tough points</h2><p class="lede">Nothing yet. Cards you rate Again or Hard, blanks you tap as wrong, and missed drill numbers collect here.</p><button class="ghost" data-r="close">Close</button>';return}
-  el.innerHTML=bmH+'<h2>Tough points</h2><p class="lede">'+L.length+' cards, hardest first. Copy it as notes to fold back into your document.</p><div class="row" style="margin-bottom:14px"><button class="go" data-r="pdf">Download PDF</button><button class="ghost" data-r="copy">Copy as notes</button><button class="ghost" data-r="text">Show as text</button><button class="ghost" data-r="close">Close</button></div><div id="rtext"></div><ol>'
-   +L.slice(0,150).map(c=>{const d=S.diff[c.id],m=Object.entries(d.m).sort((a,b)=>b[1]-a[1]);
+  if(!L.length){el.innerHTML=trbH+bmH+'<h2>Tough points</h2><p class="lede">Nothing yet. Cards you rate Again or Hard, blanks you tap as wrong, ⚑ trouble blanks, and missed drill numbers collect here.</p><button class="ghost" data-r="close">Close</button>';return}
+  el.innerHTML=trbH+bmH+'<h2>Tough points</h2><p class="lede">'+L.length+' cards, hardest first. Copy it as notes to fold back into your document.</p><div class="row" style="margin-bottom:14px"><button class="go" data-r="pdf">Download PDF</button><button class="ghost" data-r="copy">Copy as notes</button><button class="ghost" data-r="text">Show as text</button><button class="ghost" data-r="close">Close</button></div><div id="rtext"></div><ol>'
+   +L.slice(0,150).map(c=>{const d=S.diff[c.id]||{a:0,h:0,m:{}},m=Object.entries(d.m).sort((a,b)=>b[1]-a[1]);
      return '<li><div class="t">'+esc(c.t)+'</div><div class="mini">'+esc(c.s)+' · '+esc(c.c)+(d.a?' · Again '+d.a+'x':'')+(d.h?' · Hard '+d.h+'x':'')+'</div>'+(m.length?'<div>Kept missing: <span class="missed">'+m.map(([t,n])=>esc(t)+(n>1?' ('+n+'x)':'')).join(', ')+'</span></div>':'')+'<div>'+md(c.r)+'</div></li>'}).join('')+'</ol>';
 }
 const topEl=document.getElementById('top');new ResizeObserver(()=>{document.documentElement.style.setProperty('--topH',topEl.offsetHeight+'px')}).observe(topEl);
 const sheets=['custom','report'];
-document.getElementById('report').addEventListener('click',e=>{const be=e.target.closest('[data-be]'),bu=e.target.closest('[data-bu]');
+document.getElementById('report').addEventListener('click',e=>{const be=e.target.closest('[data-be]'),bu=e.target.closest('[data-bu]'),tu=e.target.closest('[data-tu]');
+  if(tu){const [id,key]=tu.dataset.tu.split('|');const c=CARDS.find(x=>String(x.id)===id);if(c)toggleTrb(c,key,trbOf(c)[key]);renderReport();return}
   if(bu){toggleBm(bu.dataset.bu);renderReport();return}
   if(be){const c=CARDS.find(c=>String(c.id)===be.dataset.be);const li=be.closest('li');if(c&&li)textEditor(c,li,()=>renderReport())}});
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{sheets.forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==b.dataset.open));setupEl.classList.add('hidden');if(b.dataset.open==='report')renderReport();});
@@ -1156,9 +1187,10 @@ async function makePdf(){
   para('Grove, SQE recall. Generated '+new Date().toLocaleDateString('en-GB')+'. '+L.length+' cards, hardest first within each subject.',10,'normal',[90,107,97],0,12);
   SUBJ.forEach(sb=>{const cs=L.filter(c=>c.s===sb.n);if(!cs.length)return;
     need(40);y+=6;para(sb.n,15,'bold',[23,60,47],0,6);
-    cs.forEach(c=>{const d=S.diff[c.id],m=Object.entries(d.m).sort((a,b)=>b[1]-a[1]);
+    cs.forEach(c=>{const d=S.diff[c.id]||{a:0,h:0,m:{}},tb=Object.values(trbOf(c)),m=Object.entries(d.m).sort((a,b)=>b[1]-a[1]);
       need(60);para(c.c+': '+c.t,12,'bold',[26,42,34],0,2);
       const meta=[d.a?'Again '+d.a+'x':'',d.h?'Hard '+d.h+'x':''].filter(Boolean).join(' · ');if(meta)para(meta,9,'normal',[120,130,124],0,2);
+      if(tb.length)para('Trouble blanks: '+tb.join('; '),10.5,'bold',[180,35,24],0,3);
       if(m.length)para('Kept missing: '+m.map(([t,n])=>t+(n>1?' ('+n+'x)':'')).join('; '),10.5,'bold',[180,35,24],0,3);
       para('Rule: '+plainR(c.r),10.5,'normal',[26,42,34],0,3);
       para('Hook: '+plainR(c.m),10.5,'italic',[47,125,74],0,3);
