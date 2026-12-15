@@ -156,7 +156,8 @@ main{position:relative}
 #armTip{position:fixed;z-index:8;left:50%;top:calc(var(--topH,110px) + 12px);transform:translateX(-50%);background:#b37d12;color:#fff;font-weight:700;padding:8px 10px 8px 16px;border-radius:99px;box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;max-width:94vw}
 #armTip button{border:0;border-radius:99px;background:#fff3;color:#fff;padding:6px 12px;min-height:36px}
 .ros{list-style:none;padding:0;margin:0;font-size:13.5px}.ros li{padding:5px 0;border-top:1px solid var(--line)}.ros small{color:var(--soft)}.ros .tt{color:var(--ul);font-size:12px}.ros em{display:block;font-style:normal;color:var(--soft);font-size:12px}
-.editing .et,.editing .ew{cursor:pointer;border-radius:4px;padding:0 1px}
+.editing .et,.editing .ew{cursor:pointer;border-radius:6px;padding:2px 4px;margin:0 -2px;-webkit-tap-highlight-color:transparent}
+.editing .et:active,.editing .ew:active{background:var(--goldbg)}
 .editing .ew:hover,.editing .et:hover{background:var(--goldbg)}
 .editing .on{background:var(--goldbg);outline:2px dashed var(--gold);outline-offset:1px}
 .got.wv{background:var(--goldbg);padding:0 3px}
@@ -324,6 +325,7 @@ function blankHint(ans,kind){
   if(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/.test(low)||/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/.test(a))return 'date';
   if(/\b(clear days?|days?|weeks?|months?|years?|hours?)\b/.test(low)&&/\d|one|two|three|four|five|six|seven|eight|nine|ten|twelve/.test(low))return 'time period';
   if(/^(more than|less than|at least|no more than|not more than|up to|under|over|exceed\w*|fewer than|below|above)?\s*[\d,]+(\.\d+)?$/.test(low))return /^(19|20)\d\d$/.test(low.replace(/^(more than|less than|at least|up to|under|over)\s*/,''))?'year':'number';
+  if(/^(clear\s+)?(days?|weeks?|months?|years?|hours?)$/.test(low))return 'time period';
   if(/\d/.test(a)&&kind==='n')return 'number';
   if(/\bv\.?\s+[A-Z]/.test(a)||/\s+v\s+/.test(a))return 'case name';
   if(/\btest\b/.test(low))return 'test';
@@ -402,31 +404,87 @@ function tokInfo(m){const[,u,q,n,t]=m,kind=u!==undefined?'u':n!==undefined?'n':'
 const blankable=p=>!/[*\/]/.test(p)&&/[A-Za-z0-9]/.test(p);
 const splitP=p=>{const m=p.match(/^([(\[]*)(.*?)([)\].,;:!?]*)$/);return m?[m[1],m[2],m[3]]:['',p,'']};
 /* plain-text words are counted across the whole rule so a saved word blank keeps its place */
-function gapped(c,sel,words){words=words||new Set();let wi=0,h='',open=null;
-  const flush=()=>{if(open){const gh=blankHint(open.a,'w');h+='<button class="gap'+(isTrb(c,'w'+open.i,open.a)?' trb':'')+'" data-gap="w'+open.i+'" data-a="'+open.a+'" data-k="w" data-tk="w'+open.i+'" title="Blank: '+gh+' — tap to reveal">'+SR+'<span class="gh" aria-hidden="true">'+gh+'</span></button>'+open.post;open=null}};
+/* Established blanks (==term==, __condition__, {{number}}) can be edited word by
+   word: S.blk[id].tp = {tokenIndex:[blanked word indices]} is a partial blank —
+   listed words are blanked, the rest of the phrase stays visible. No tp entry =
+   whole token on/off via ta/tr as before. Trouble keys for partial blanks are
+   t<token>w<firstWordOfRun> with the run's answer text. */
+function tokWords(m){const[,u,q,n,t]=m,kind=u!==undefined?'u':n!==undefined?'n':'t';
+  const words=[];
+  const push=(txt,qual)=>{for(const pc of String(txt).split(/(\s+)/)){if(!pc)continue;
+    if(/^\s+$/.test(pc)){if(words.length)words[words.length-1].ws=pc;continue}
+    const bold=/\*\*/.test(pc),clean=pc.replace(/\*\*?|__|==|\{\{|\}\}/g,'');
+    const[pre,core,post]=splitP(clean);
+    words.push({pre,core,post,ws:'',bold,qual:!!qual})}};
+  if(q)push(q,true);
+  push(kind==='u'?u:kind==='n'?n:t,false);
+  return{kind,words}}
+const wordable=w=>/[A-Za-z0-9]/.test(w.core);
+const custPartial=c=>{const cu=custOf(c);return (cu&&cu.tp)||{}};
+function trbTokWords(c,i){ /* word indices of token i covered by trouble marks */
+  const out=new Set();
+  for(const[k,v]of Object.entries(trbOf(c))){
+    if(k==='t'+i){out.add('all');continue}
+    const m=k.match(new RegExp('^t'+i+'w(\\d+)$'));
+    if(m){const st=+m[1],n=String(v).split(/\s+/).filter(Boolean).length;
+      for(let j=st;j<st+n;j++)out.add(j)}}
+  return out}
+function shownTokWord(kind,w){
+  let x=kind==='t'?'<mark>'+w.core+'</mark>':kind==='u'?'<u class="k">'+w.core+'</u>':w.qual?w.core:'<span class="num">'+w.core+'</span>';
+  return w.bold?'<b>'+x+'</b>':x}
+function gapped(c,sel,words){words=words||new Set();let wi=0;const units=[];
+  const text=h=>{if(h)units.push({h})};
+  const gap=(a,k,tk,pre,post,mergeable)=>units.push({gap:{a,k,tk,tks:[tk],pre:pre||'',post:post||'',mergeable:!!mergeable}});
   for(const sg of segs(c.r)){
-    if(sg.m){if(open){const ws=open.ws||'';flush();h+=ws}const{kind,v,vis}=tokInfo(sg.m);const gh=blankHint(v,kind);h+=sel.has(sg.i)?'<button class="gap'+(isTrb(c,'t'+sg.i,v)?' trb':'')+'" data-gap="'+sg.i+'" data-a="'+v+'" data-k="'+kind+'" data-tk="t'+sg.i+'" title="Blank: '+gh+(isTrb(c,'t'+sg.i,v)?' · trouble blank — tap to reveal, then ⚑ to unmark':' — tap to reveal')+'">'+SR+'<span class="gh" aria-hidden="true">'+gh+'</span></button>':vis;continue}
+    if(sg.m){const{kind,v,vis}=tokInfo(sg.m),tp=custPartial(c)[sg.i],trbW=trbTokWords(c,sg.i);
+      if(tp!==undefined||(trbW.size&&!trbW.has('all')&&!sel.has(sg.i))){
+        const on=new Set([...(tp||[]),...[...trbW].filter(x=>x!=='all')]);
+        const{words:tw}=tokWords(sg.m);
+        tw.forEach((w,j)=>{
+          if(on.has(j)&&wordable(w))gap(w.core,kind,'t'+sg.i+'w'+j,w.pre,w.post,true);
+          else text(w.pre+shownTokWord(kind,w)+w.post);
+          if(j<tw.length-1)text(w.ws||' ')});
+        continue}
+      if(sel.has(sg.i))gap(v,kind,'t'+sg.i,'','',false);
+      else text(vis);
+      continue}
     for(const pc of sg.p.split(/(\s+)/)){
-      if(!pc)continue;if(/^\s+$/.test(pc)){if(open)open.ws=pc;else h+=pc;continue}
+      if(!pc)continue;if(/^\s+$/.test(pc)){text(pc);continue}
       const idx=wi++;
-      if(words.has(idx)&&blankable(pc)){const[pre,core,post]=splitP(pc);
-        if(open&&!pre&&!open.post){open.a+=(open.ws||' ')+core;open.ws='';open.post=post;continue}
-        flush();h+=(h.endsWith(' ')||!h?'':'')+pre;open={i:idx,a:core,post,ws:''};continue}
-      if(open){const ws=open.ws||'';flush();h+=ws}h+=pc}
+      if(words.has(idx)&&blankable(pc)){const[pre,core,post]=splitP(pc);gap(core,'w','w'+idx,pre,post,true);continue}
+      text(pc)}
   }
-  flush();return para(fmtB(h));}
+  /* merge neighbouring blanked words into one blank (a split phrase, or a plain
+     word added next to an established blank); two whole established blanks side
+     by side stay separate */
+  const merged=[];
+  for(const u of units){
+    const prev=merged[merged.length-1],prevGap=prev&&prev.gap?prev:(merged.length>1&&merged[merged.length-2].gap&&/^\s+$/.test(prev.h||'')?merged[merged.length-2]:null);
+    if(u.gap&&prevGap&&(prevGap.gap.mergeable||u.gap.mergeable)&&!prevGap.gap.post&&!u.gap.pre){
+      if(prev!==prevGap)merged.pop(); /* drop the whitespace between */
+      prevGap.gap.a+=' '+u.gap.a;prevGap.gap.tks.push(u.gap.tk);prevGap.gap.post=u.gap.post;
+      if(prevGap.gap.k==='w'&&u.gap.k!=='w')prevGap.gap.k=u.gap.k;
+      prevGap.gap.mergeable=true;continue}
+    merged.push(u)}
+  let h='';
+  for(const u of merged){
+    if(!u.gap){h+=u.h;continue}
+    const g=u.gap,gh=blankHint(g.a,g.k),on=g.tks.some(tk=>isTrb(c,tk))||isTrb(c,g.tk,g.a);
+    h+=g.pre+'<button class="gap'+(on?' trb':'')+'" data-gap="'+g.tk+'" data-a="'+g.a+'" data-k="'+g.k+'" data-tk="'+g.tk+'" title="Blank: '+gh+(on?' · trouble blank — tap to reveal, then ⚑ to unmark':' — tap to reveal')+'">'+SR+'<span class="gh" aria-hidden="true">'+gh+'</span></button>'+g.post}
+  return para(fmtB(h));}
 function custOf(c){const x=S.blk&&S.blk[c.id];return x&&x.h===hashR(c.r)?x:null}
 function hashR(r){let h=5381;for(let i=0;i<r.length;i++)h=(h*33^r.charCodeAt(i))>>>0;return h}
 function keyToks(c){return[...c.r.matchAll(TOKRE)].map((m,i)=>({i,key:m[1]!==undefined||m[3]!==undefined}))}
-/* Key tokens (every number, with its "more than / at least / under" qualifier, and every underlined deciding condition) are always blanked; highlighted terms top up to about 3 gaps. A card you've edited uses your own choice instead. */
+/* Key tokens (every number, with its "more than / at least / under" qualifier, and every underlined deciding condition) are always blanked; highlighted terms top up to about 3 gaps. A card you've edited uses your own choice instead. Partially-edited tokens are blanked word by word in gapped(), not as a whole here. */
 function pickGaps(c){const toks=keyToks(c),cu=custOf(c);
   const trb=toks.filter(t=>isTrb(c,'t'+t.i));
-  if(cu)return new Set([...toks.filter(t=>(t.key&&!cu.tr.includes(t.i))||cu.ta.includes(t.i)),...trb].map(t=>t.i));
+  if(cu){const tp=cu.tp||{};
+    return new Set([...toks.filter(t=>!(t.i in tp)&&((t.key&&!cu.tr.includes(t.i))||cu.ta.includes(t.i))),...trb.filter(t=>!(t.i in tp))].map(t=>t.i))}
   const keys=toks.filter(t=>t.key),terms=toks.filter(t=>!t.key).sort((a,b)=>(isTrb(c,'t'+b.i)?1:0)-(isTrb(c,'t'+a.i)?1:0)||Math.random()-.5);
   const want=keys.length>=3?0:3-keys.length;
   return new Set([...keys,...trb,...terms.slice(0,want)].map(t=>t.i));}
 const custWords=c=>{const cu=custOf(c);return new Set(cu?cu.wa:[])};
-/* trouble blanks: S.trb[cardId]={key:answerText}, key t<tokenIndex>|w<wordIndex>; match falls back to answer text */
+/* trouble blanks: S.trb[cardId]={key:answerText}, key t<tokenIndex>|t<token>w<word>|w<wordIndex>; match falls back to answer text */
 const trbOf=c=>(S.trb&&S.trb[c.id])||{};
 const isTrb=(c,key,ans)=>{const m=trbOf(c);return key in m||(ans!=null&&Object.values(m).includes(ans))};
 const trbCount=()=>Object.values(S.trb||{}).reduce((n,m)=>n+Object.keys(m).length,0);
@@ -437,22 +495,60 @@ function toggleTrb(c,key,ans){S.trb=S.trb||{};const m=S.trb[c.id]=S.trb[c.id]||{
   m[key]=ans;persist();return true}
 function editView(c,sel,words){let wi=0,h='';
   for(const sg of segs(c.r)){
-    if(sg.m){const{vis}=tokInfo(sg.m);h+='<span class="et'+(sel.has(sg.i)?' on':'')+'" data-t="'+sg.i+'">'+vis+'</span>';continue}
+    if(sg.m){const{kind,words:tw}=tokWords(sg.m),tp=custPartial(c)[sg.i],trbW=trbTokWords(c,sg.i);
+      const whole=tp===undefined&&sel.has(sg.i);
+      tw.forEach((w,j)=>{
+        const on=whole||(tp!==undefined&&tp.includes(j))||trbW.has(j)||trbW.has('all');
+        if(!wordable(w)){h+=w.pre+w.core+w.post}
+        else h+=w.pre+'<span class="et'+(on?' on':'')+'" data-t="'+sg.i+'" data-tw="'+j+'" role="button" aria-pressed="'+!!on+'" title="'+(on?'Blanked — tap to show just this word':'Shown — tap to blank just this word')+'">'+shownTokWord(kind,w)+'</span>'+w.post;
+        if(j<tw.length-1)h+=w.ws||' '});
+      continue}
     for(const pc of sg.p.split(/(\s+)/)){if(!pc)continue;if(/^\s+$/.test(pc)){h+=pc;continue}
       const idx=wi++;if(!blankable(pc)){h+=pc;continue}const[pre,core,post]=splitP(pc);
-      h+=pre+'<span class="ew'+(words.has(idx)?' on':'')+'" data-w="'+idx+'">'+core+'</span>'+post}}
+      h+=pre+'<span class="ew'+(words.has(idx)?' on':'')+'" data-w="'+idx+'" role="button" aria-pressed="'+words.has(idx)+'" title="'+(words.has(idx)?'Blanked — tap to show this word':'Shown — tap to blank this word')+'">'+core+'</span>'+post}}
   return para(fmtB(h));}
 function startEdit(){const q=Q[qi],c=q.c;phase='edit';
   if(!S.blk)S.blk={};
-  if(!custOf(c)){const keys=new Set(keyToks(c).filter(t=>t.key).map(t=>t.i));S.blk[c.id]={h:hashR(c.r),ta:[...q.sel].filter(i=>!keys.has(i)),tr:[...keys].filter(i=>!q.sel.has(i)),wa:[]}}
+  if(!custOf(c)){const keys=new Set(keyToks(c).filter(t=>t.key).map(t=>t.i));S.blk[c.id]={h:hashR(c.r),ta:[...q.sel].filter(i=>!keys.has(i)),tr:[...keys].filter(i=>!q.sel.has(i)),wa:[],tp:{}}}
   drawEdit()}
 function drawEdit(){const c=Q[qi].c;
   document.getElementById('gr').innerHTML=editView(c,pickGaps(c),custWords(c));document.getElementById('gr').classList.add('editing');
-  document.getElementById('after').innerHTML='<p class="mini" style="white-space:normal;margin:12px 0 0">Tap a word to blank it; tap neighbouring words to blank a whole phrase. Tap a blank to turn it back into text. Saved for this card.</p><div class="row" style="margin-top:12px"><button class="go" data-act="editdone">Done</button><button class="ghost" data-act="editreset">Reset to default</button></div>'}
+  document.getElementById('after').innerHTML='<p class="mini" style="white-space:normal;margin:12px 0 0">Tap any word to blank or unblank just that word — including words inside an established blank, so you can split a phrase (blank “duty” and “care”, show “of”) or extend a blank word by word. Neighbouring blanked words merge into one blank. Saved for this card.</p><div class="row" style="margin-top:12px"><button class="go" data-act="editdone">Done</button><button class="ghost" data-act="editreset">Reset to default</button></div>'}
+/* keep trouble marks attached to the words that stay blanked when a blank is
+   split or re-merged: whole-token key <-> per-run keys */
+function syncTrbTok(c,t,tw,cur,whole){
+  const m=S.trb&&S.trb[c.id];if(!m)return;
+  const before=trbTokWords(c,t);if(!before.size)return;
+  const idx=tw.map((w,j)=>j).filter(j=>wordable(tw[j]));
+  const covered=before.has('all')?new Set(idx):before;
+  for(const k of Object.keys(m))if(k==='t'+t||new RegExp('^t'+t+'w\\d+$').test(k))delete m[k];
+  const keep=idx.filter(j=>covered.has(j)&&cur.has(j));
+  if(keep.length){
+    if(whole)m['t'+t]=idx.map(j=>tw[j].core).join(' ');
+    else{let run=[keep[0]];
+      const flush=()=>{m['t'+t+'w'+run[0]]=run.map(j=>tw[j].core).join(' ')};
+      for(let x=1;x<keep.length;x++){if(keep[x]===keep[x-1]+1)run.push(keep[x]);else{flush();run=[keep[x]]}}
+      flush()}}
+  if(!Object.keys(m).length)delete S.trb[c.id]}
 function toggleEdit(el){const c=Q[qi].c,cu=custOf(c);if(!cu)return;
   if(el.dataset.w!==undefined){const w=+el.dataset.w;cu.wa=cu.wa.includes(w)?cu.wa.filter(x=>x!==w):[...cu.wa,w]}
-  else{const t=+el.dataset.t,isKey=keyToks(c)[t].key,on=pickGaps(c).has(t);
-    if(isKey){cu.tr=on?[...cu.tr,t]:cu.tr.filter(x=>x!==t)}else{cu.ta=on?cu.ta.filter(x=>x!==t):[...cu.ta,t]}}
+  else{const t=+el.dataset.t,j=+el.dataset.tw,isKey=keyToks(c)[t].key;
+    const sg=segs(c.r).find(x=>x.m&&x.i===t),{words:tw}=tokWords(sg.m);
+    const idx=tw.map((w,x)=>x).filter(x=>wordable(tw[x]));
+    cu.tp=cu.tp||{};
+    let cur;
+    if(cu.tp[t]!==undefined)cur=new Set(cu.tp[t]);
+    else cur=pickGaps(c).has(t)?new Set(idx):new Set();
+    for(const x of trbTokWords(c,t))if(x!=='all')cur.add(x);
+    if(cur.has(j))cur.delete(j);else cur.add(j);
+    const whole=idx.length>0&&idx.every(x=>cur.has(x));
+    syncTrbTok(c,t,tw,cur,whole);
+    if(!cur.size){delete cu.tp[t];
+      if(isKey){if(!cu.tr.includes(t))cu.tr=[...cu.tr,t]}else cu.ta=cu.ta.filter(x=>x!==t)}
+    else if(whole){delete cu.tp[t];
+      if(isKey)cu.tr=cu.tr.filter(x=>x!==t);else if(!cu.ta.includes(t))cu.ta=[...cu.ta,t]}
+    else cu.tp[t]=[...cur].sort((a,b)=>a-b);
+    if(!Object.keys(cu.tp).length)delete cu.tp}
   persist();drawEdit()}
 const DAY=864e5,INT=[0,1,3,7,16,35];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
