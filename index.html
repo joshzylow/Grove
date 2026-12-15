@@ -23,8 +23,8 @@
 --pine:light-dark(#173c2f,#0c1f18);--pine2:light-dark(#22513f,#13302a);
 --bg:light-dark(#eef1e6,#101914);--paper:light-dark(#fbfcf7,#17231d);--ink:light-dark(#1a2a22,#e4ecdf);
 --soft:light-dark(#5b6b61,#9db0a3);--line:light-dark(#d6dccb,#2a3a31);
---gold:light-dark(#f2b134,#f2b134);--goldbg:light-dark(#fff0c9,#4a3a12);
---mark:light-dark(#fde68a,#6b5714);--ul:light-dark(#c2410c,#fb923c);
+--gold:light-dark(#f2b134,#f2b134);--goldbg:light-dark(rgba(242,177,52,.20),rgba(242,177,52,.13));
+--mark:light-dark(rgba(242,177,52,.38),rgba(242,177,52,.24));--ul:light-dark(#c2410c,#fb923c);
 --ok:light-dark(#2f7d4a,#6fcf8e);--bad:light-dark(#b42318,#f97066);--blue:light-dark(#2f5f8a,#8fbbe3)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -80,17 +80,19 @@ details.subj summary::-webkit-details-marker{display:none}
 .cl{padding:4px 0 4px 12px;border-left:3px solid var(--line);margin:6px 0}
 .badge.n{background:light-dark(#ece4ff,#2e2550);color:light-dark(#4b2a9a,#cbb8ff)}
 .card h2{font:700 clamp(24px,3.6vw,30px)/1.2 "Atkinson Hyperlegible",sans-serif;margin:8px 0 14px}
-.rule{font-size:18px;line-height:1.65}
-.rp{margin:0 0 .75em;line-height:1.65}.rp:last-child{margin-bottom:0}
+.rule{font-size:18px;line-height:1.7;letter-spacing:.01em}
+.rp{margin:0 0 .9em;line-height:1.7}.rp:last-child{margin-bottom:0}
 .box .rp{line-height:1.6}
-mark{background:linear-gradient(transparent 12%,var(--mark) 12%,var(--mark) 92%,transparent 92%);color:inherit;padding:0 2px;border-radius:2px}
-u.k{text-decoration:underline 2.5px var(--ul);text-underline-offset:3px}
-.num{display:inline-block;font:700 .95em/1.3 "Atkinson Hyperlegible",sans-serif;background:var(--gold);color:#2a1d00;border-radius:6px;padding:1px 7px;margin:1px 1px;white-space:nowrap;box-shadow:0 2px 0 #b37d12}
-.gap{display:inline-flex;align-items:baseline;justify-content:center;width:auto;min-width:5.2em;vertical-align:baseline;font:inherit;line-height:1.25;background:var(--goldbg);border:0;border-bottom:3px solid var(--gold);border-radius:4px;padding:0 8px;margin:0 1px;cursor:pointer;color:var(--soft)}
+mark{background:var(--mark);color:inherit;padding:.04em .16em;margin:0 -.04em;border-radius:.28em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+u.k{text-decoration:underline 2px color-mix(in srgb,var(--ul) 75%,transparent);text-underline-offset:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.num{font-weight:700;background:var(--goldbg);color:light-dark(#7a4b00,#ffd98a);border-radius:.32em;padding:.04em .3em;margin:0 .02em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.nums .num{white-space:nowrap;padding:2px 9px;border-radius:99px}
+.gap{display:inline-flex;align-items:baseline;justify-content:center;width:auto;min-width:4.4em;vertical-align:baseline;font:inherit;line-height:1.3;background:var(--goldbg);border:0;border-bottom:2px solid color-mix(in srgb,var(--gold) 80%,transparent);border-radius:6px 6px 2px 2px;padding:0 7px;margin:0 1px;cursor:pointer;color:var(--soft)}
 .gh{display:inline;font-size:.62em;line-height:1.25;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);font-weight:700;text-align:center;white-space:nowrap}
 .gap.trb .gh{color:var(--bad)}
 .gap:hover{background:var(--mark)}
-.got{outline:2px solid var(--ok);outline-offset:1px;border-radius:4px}
+.got{border-radius:.28em;box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--ok) 65%,transparent);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+u.got{box-shadow:none} /* orange underline already marks it; avoid double underline */
 .blank{display:inline-block;min-width:70px;border-bottom:3px dashed var(--gold);color:transparent;margin:0 2px}
 .blank.q{color:var(--soft);border-color:var(--ul);min-width:64px;text-align:center;font-size:.62em;text-transform:uppercase;letter-spacing:.05em;font-weight:700;vertical-align:baseline;padding:0 6px;line-height:1.25}
 .box{border-radius:12px;padding:12px 16px;margin-top:14px}
@@ -132,14 +134,14 @@ u.k{text-decoration:underline 2.5px var(--ul);text-underline-offset:3px}
 .toast{position:fixed;left:50%;top:calc(var(--topH,110px) + 12px);transform:translateX(-50%) translateY(-20px);opacity:0;background:var(--pine);color:#fff;padding:10px 18px;border-radius:12px;font:700 16px "Atkinson Hyperlegible",sans-serif;transition:.35s;pointer-events:none;z-index:9}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .hidden{display:none!important}
-.gap.trb{border-bottom-color:var(--bad);background:light-dark(#fde2e0,#4a1d1a)}
-.got.trb{outline:2px solid var(--bad);background:light-dark(#fde2e0,#4a1d1a)}
-.flagb{border:0;background:transparent;color:var(--soft);font-size:15px;line-height:1;min-width:30px;min-height:30px;padding:2px;vertical-align:-.15em;cursor:pointer;border-radius:6px}
+.gap.trb{border-bottom-color:var(--bad);background:light-dark(rgba(180,35,24,.10),rgba(249,112,102,.16))}
+.got.trb{box-shadow:inset 0 -2px 0 var(--bad);background:light-dark(rgba(180,35,24,.10),rgba(249,112,102,.16))}
+.flagb{border:0;background:transparent;color:var(--soft);font-size:13px;line-height:1;min-width:22px;min-height:22px;padding:0 1px;margin:0 -3px 0 0;vertical-align:-.08em;cursor:pointer;border-radius:6px}
 .flagb.on{color:var(--bad)}.flagb:hover{background:var(--goldbg)}
 .trbl{list-style:none;padding:0;margin:0 0 18px}.trbl li{margin:0 0 10px}
 .trbchip{display:inline-flex;align-items:center;gap:6px;background:light-dark(#fde2e0,#4a1d1a);border:1px solid var(--bad);border-radius:99px;padding:3px 6px 3px 12px;margin:2px 4px 2px 0;font-weight:700}
 .trbchip button{border:0;background:transparent;color:var(--bad);min-width:28px;min-height:28px;font-size:15px;cursor:pointer}
-.got{cursor:pointer}.got.miss{outline:2px solid var(--bad);background:light-dark(#fde2e0,#4a1d1a);text-decoration:line-through 2px var(--bad)}
+.got{cursor:pointer}.got.miss{box-shadow:inset 0 -2px 0 var(--bad);background:light-dark(rgba(180,35,24,.10),rgba(249,112,102,.16));text-decoration:line-through 2px var(--bad)}
 #report{text-align:left}#report li{margin:0 0 14px}#report .t{font-weight:700}#report .missed{color:var(--bad);font-weight:700}
 #report textarea{width:100%;min-height:220px;font:14px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);color:var(--ink)}
 main{position:relative}
@@ -176,8 +178,8 @@ main{position:relative}
 .editing .et,.editing .ew{cursor:pointer;border-radius:6px;padding:2px 4px;margin:0 -2px;-webkit-tap-highlight-color:transparent}
 .editing .et:active,.editing .ew:active{background:var(--goldbg)}
 .editing .ew:hover,.editing .et:hover{background:var(--goldbg)}
-.editing .on{background:var(--goldbg);outline:2px dashed var(--gold);outline-offset:1px}
-.got.wv{background:var(--goldbg);padding:0 3px}
+.editing .on{background:var(--goldbg);outline:2px dashed var(--gold);outline-offset:1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.got.wv{background:var(--goldbg);padding:.04em .16em;margin:0 -.04em}
 .linkb{border:0;background:none;color:var(--soft);text-decoration:underline;font-size:14px;padding:8px 0;min-height:36px}
 .lg{list-style:none;padding:0;margin:8px 0;font-size:13px}.lg li{margin:3px 0}.lg span{color:var(--soft);font-weight:700;margin-right:4px}.lg.big{font-size:15px}
 .ctabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.ctabs button{border:2px solid var(--line,#cfd8d3);background:none;border-radius:999px;padding:6px 12px;font:700 14px "Atkinson Hyperlegible",sans-serif;min-height:38px;color:inherit}.ctabs button[aria-pressed=true]{background:var(--ink,#123);color:#fff;border-color:transparent}
@@ -374,7 +376,12 @@ function para(html){
     if(inGap){out.push(part);paraLen+=8;continue}
     let rest=part;
     while(rest){
-      let m=rest.match(/([.!?]["')\]]?|;)(\s+)(?=[A-Z(“"'])/);
+      /* long single sentence: break at a clause comma so it is not a wall */
+      const cm=rest.match(/,(\s+)(?=[a-z])/),sm=rest.match(/([.!?]["')\]]?|;)(\s+)(?=[A-Za-z(“"'])/);
+      if(cm&&(!sm||cm.index<sm.index)&&stack.length===0&&paraLen+cm.index+1>=130){
+        out.push(rest.slice(0,cm.index+1),'</p><p class="rp">');
+        paraLen=0;sents=0;rest=rest.slice(cm.index+1+cm[1].length);continue}
+      let m=rest.match(/([.!?]["')\]]?|;)(\s+)(?=[A-Za-z(“"'])/);
       if(!m){ /* sentence may end this text run, next sentence starting with a token tag */
         const em=rest.match(/([.!?]["')\]]?|;)(\s+)$/),nx=parts.slice(pi+1).find(x=>x&&x.trim());
         if(em&&nx&&(/^<(mark|b|u|span|button|em)\b/.test(nx)||/^[A-Z(“"']/.test(nx)))m=em;
@@ -383,7 +390,7 @@ function para(html){
       const isSemi=m[1]===';';
       const abbrev=!isSemi&&ABBR.test(before.trimEnd());
       const lenHere=paraLen+cut;
-      const want=!abbrev&&stack.length===0&&(isSemi?lenHere>=160:(lenHere>=72||sents>=1&&lenHere>=55));
+      const want=!abbrev&&stack.length===0&&(isSemi?lenHere>=130:(!/[a-z]/.test(rest[cut+m[2].length]||'')&&(lenHere>=72||sents>=1&&lenHere>=55)));
       out.push(rest.slice(0,cut));
       if(want){out.push('</p><p class="rp">');paraLen=0;sents=0}
       else{out.push(m[2]);paraLen=lenHere+1;if(!isSemi)sents++}
