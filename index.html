@@ -946,58 +946,66 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const money=n=>'£'+Math.round(n).toLocaleString('en-GB');
 const PA=12570,BRB=37700,HR_TOP=125140;
 function incomeTax(){
-  const kind=pick(['salary','mixed','taper','relief','relief']);
-  if(kind==='relief'){
-    const sal=ri(55,115)*1000,gaNet=pick([800,1600,2400,4000]),penNet=pick([1600,3200,4800,8000]);
-    const ga=gaNet/.8,pen=penNet/.8,adj=sal-ga-pen;
-    const pa=adj<=100000?PA:Math.max(0,PA-Math.floor((adj-100000)/2));
-    const taxable=Math.max(0,sal-pa),band=BRB+ga+pen;
-    const basic=Math.min(taxable,band),higher=taxable-basic;
-    const tax=basic*.2+higher*.4;
-    return{q:'An individual has salary of '+money(sal)+'. They make a Gift Aid donation of '+money(gaNet)+' (the amount they actually pay) and a net pension contribution of '+money(penNet)+' (the amount they actually pay). No other income or reliefs. Work out the income tax, step by step.',
-     steps:[
-      {label:'Grossed-up Gift Aid donation',ans:ga,hint:'TRAP: the donation is made net of 20% basic rate tax, so gross it up: '+money(gaNet)+' ÷ 0.8 = '+money(ga)+'. The charity reclaims the difference; the donor gets relief by extending the bands.'},
-      {label:'Grossed-up pension contribution',ans:pen,hint:'Same trap: relief at source means the contribution is paid net of 20%, so '+money(penNet)+' ÷ 0.8 = '+money(pen)+'.'},
-      {label:'Adjusted net income',ans:adj,hint:'Adjusted net income is total income less gross Gift Aid and gross pension contributions: '+money(sal)+' − '+money(ga)+' − '+money(pen)+' = '+money(adj)+'. This figure, not the salary, drives the personal allowance taper.'},
-      {label:'Personal allowance',ans:pa,hint:adj>100000?'PA £12,570 less £1 for every £2 of adjusted net income over £100,000: '+money(pa)+'. Note the donations may have pulled adjusted net income back under £100,000 even though salary exceeds it.':'Adjusted net income is £100,000 or less, so the full PA of £12,570 survives — even if salary alone exceeded £100,000.'},
-      {label:'Extended basic rate band',ans:band,hint:'Gross Gift Aid and gross pension contributions extend the basic rate band (and the higher rate limit): £37,700 + '+money(ga)+' + '+money(pen)+' = '+money(band)+'. They do not reduce taxable income itself.'},
-      {label:'Total income tax',ans:tax,hint:money(basic)+' at 20% + '+money(higher)+' at 40% = '+money(tax)+'. Without the band extension more would have been taxed at 40%.'}]};
-  }
-  let sal,sav=0,div=0;
+  /* Follows the 8 steps in the notes:
+     1 total income, 2 less reliefs = net income, 3 less PA = taxable income,
+     4 PSA, 5 split non-savings -> savings -> dividends, 6 apply rates,
+     7 add together, 8 deduct PAYE. */
+  const kind=pick(['salary','mixed','mixed','taper','relief','relief']);
+  let sal,sav=0,div=0,loanInt=0,pen=0;
   if(kind==='taper')sal=ri(105,160)*1000;
-  else if(kind==='mixed'){sal=ri(28,70)*1000;sav=ri(1,6)*500;div=ri(1,10)*1000}
+  else if(kind==='mixed'){sal=ri(28,70)*1000;sav=ri(1,12)*500;div=ri(1,10)*1000}
+  else if(kind==='relief'){sal=ri(55,130)*1000;loanInt=pick([1000,2000,3000,4000]);pen=pick([2000,4000,6000,8000])}
   else sal=ri(24,95)*1000;
   const total=sal+sav+div;
-  const pa=total<=100000?PA:Math.max(0,PA-Math.floor((total-100000)/2));
-  const taxable=Math.max(0,total-pa);
-  let band=BRB,tax=0;const steps=[];
-  steps.push({label:'Personal allowance',ans:pa,hint:total>100000?'PA £12,570 less £1 for every £2 of net income over £100,000 (gone entirely at £125,140).':'Standard PA is £12,570 (net income £100,000 or less).'});
-  steps.push({label:'Taxable income',ans:taxable,hint:'Total income less the personal allowance: '+money(total)+' − '+money(pa)+' = '+money(taxable)+'.'});
-  const nsTaxable=Math.max(0,Math.min(sal,total)-pa);
-  const nsBasic=Math.min(nsTaxable,band);band-=nsBasic;
-  const nsHigher=Math.min(Math.max(0,nsTaxable-nsBasic),Math.max(0,HR_TOP-PA-BRB));
-  const nsAdd=Math.max(0,nsTaxable-nsBasic-nsHigher);
-  const nsTax=nsBasic*.2+nsHigher*.4+nsAdd*.45;tax+=nsTax;
-  steps.push({label:'Tax on non-savings income',ans:nsTax,hint:'Non-savings income is taxed first: '+money(nsBasic)+' at 20%'+(nsHigher?' + '+money(nsHigher)+' at 40%':'')+(nsAdd?' + '+money(nsAdd)+' at 45%':'')+' = '+money(nsTax)+'. Basic rate band is £37,700 of taxable income.'});
-  if(sav){
-    const psa=taxable<=BRB?1000:(total>HR_TOP?0:500);
-    const savTaxable=Math.max(0,sav-psa);
-    const sBasic=Math.min(savTaxable,band);band-=sBasic;
-    const sHigher=savTaxable-sBasic;
-    const sTax=sBasic*.2+sHigher*.4;tax+=sTax;
-    steps.push({label:'Personal savings allowance',ans:psa,hint:'PSA depends on the taxpayer\u2019s marginal band: £1,000 basic-rate, £500 higher-rate, £0 additional-rate. TRAP: it is a 0% band, not an exemption — the interest still counts towards total income and band usage.'});
-    steps.push({label:'Tax on savings income',ans:sTax,hint:'Savings stack on top of non-savings; first '+money(psa)+' at 0%, then '+money(sBasic)+' at 20%'+(sHigher?' and '+money(sHigher)+' at 40%':'')+'.'});
-  }
-  if(div){
-    const dTaxable=Math.max(0,div-500);
-    const dBasic=Math.min(dTaxable,band);band-=dBasic;
-    const dHigher=dTaxable-dBasic;
-    const dTax=dBasic*.1075+dHigher*.3575;tax+=dTax;
-    steps.push({label:'Tax on dividend income',ans:dTax,hint:'Dividends are the top slice. First £500 at 0% (again a 0% band, still using up band), then '+money(dBasic)+' at 10.75%'+(dHigher?' and '+money(dHigher)+' at 35.75%':'')+'. TRAP: dividend rates are not 20/40%.'});
-  }
-  steps.push({label:'Total income tax',ans:tax,hint:'Add the slices together: '+money(tax)+'.'});
+  const reliefs=loanInt+pen;
+  const net=total-reliefs;
+  const pa=net<=100000?PA:Math.max(0,PA-Math.floor((net-100000)/2));
+  const taxable=Math.max(0,net-pa);
+  const psa=sav?(taxable<=BRB?1000:(net>HR_TOP?0:500)):0;
+  /* Step 5 split: reliefs and PA come off non-savings first, then savings, then dividends */
+  let off=reliefs+pa;
+  const cat=amt=>{const used=Math.min(amt,off);off-=used;return amt-used};
+  const nsT=cat(sal),savT=cat(sav),divT=cat(div);
+  /* Step 6 rates: slices stack in order; PSA and the £500 dividend nil rate
+     are 0% bands that still use up band (notes steps 4-5). */
+  const sliceTax=(start,amt,nil,rates)=>{
+    let pos=start,left=amt,tax=0;const parts=[];
+    const nilUsed=Math.min(left,nil);
+    if(nilUsed>0){parts.push(money(nilUsed)+' at 0%');pos+=nilUsed;left-=nilUsed}
+    const bands=[[BRB,rates[0]],[HR_TOP,rates[1]],[Infinity,rates[2]]];
+    for(const[top,rate]of bands){
+      if(left<=0)break;
+      const inBand=Math.min(left,Math.max(0,top-pos));
+      if(inBand>0){tax+=inBand*rate;parts.push(money(inBand)+' at '+(rate*100)+'%');pos+=inBand;left-=inBand}
+    }
+    return{tax,parts:parts.join(' + ')||'£0'};
+  };
+  const ns=sliceTax(0,nsT,0,[.2,.4,.45]);
+  const sv=sliceTax(nsT,savT,Math.min(psa,savT),[.2,.4,.45]);
+  const dv=sliceTax(nsT+savT,divT,Math.min(500,divT),[.1075,.3575,.3935]);
+  const tax=ns.tax+sv.tax+dv.tax;
+  const paye=Math.min(tax,Math.round(tax*pick([.7,.8,.85,.9,.95])/100)*100);
+  const payable=tax-paye;
+  const steps=[];
+  steps.push({label:'Step 1: Total income',ans:total,hint:'Income from all sources added together: '+money(total)+'.'});
+  steps.push({label:'Step 2: Net income',ans:net,hint:reliefs?'Total income less available tax reliefs (interest on a qualifying loan '+money(loanInt)+' and pension scheme contributions '+money(pen)+'): '+money(total)+' − '+money(reliefs)+' = '+money(net)+'.':'Total income less available tax reliefs. There are no reliefs here, so net income is '+money(net)+'.'});
+  steps.push({label:'Step 3: Personal allowance',ans:pa,hint:net>100000?'£12,570, reduced by £1 for every £2 of net income above £100,000 (zero at £125,140): '+money(pa)+'.':'£12,570, as net income is £100,000 or less.'});
+  steps.push({label:'Step 3: Taxable income',ans:taxable,hint:'Net income less the personal allowance: '+money(net)+' − '+money(pa)+' = '+money(taxable)+'.'});
+  if(sav)steps.push({label:'Step 4: Personal savings allowance',ans:psa,hint:'PSA is £1,000 for a basic rate taxpayer, £500 at higher rate, £0 at additional rate: '+money(psa)+' here. It is a nil rate band for savings income, not an exemption.'});
+  steps.push({label:'Step 5: Taxable non-savings income',ans:nsT,hint:'Non-savings income comes first in the split: '+money(nsT)+' after reliefs and the personal allowance.'});
+  if(sav)steps.push({label:'Step 5: Taxable savings income',ans:savT,hint:'Savings income comes second, after non-savings: '+money(savT)+'.'});
+  if(div)steps.push({label:'Step 5: Taxable dividend income',ans:divT,hint:'Dividend income is the top slice, after non-savings and savings: '+money(divT)+'.'});
+  steps.push({label:'Step 6: Tax on non-savings income',ans:ns.tax,hint:'Non-savings rates are 20% / 40% / 45%, basic rate band £37,700 of taxable income: '+ns.parts+' = '+money(ns.tax)+'.'});
+  if(sav)steps.push({label:'Step 6: Tax on savings income',ans:sv.tax,hint:'Savings rates are 20% / 40% / 45% with a nil rate up to the PSA: '+sv.parts+' = '+money(sv.tax)+'.'});
+  if(div)steps.push({label:'Step 6: Tax on dividend income',ans:dv.tax,hint:'Dividend rates are 10.75% / 35.75% / 39.35% with a nil rate for the first £500: '+dv.parts+' = '+money(dv.tax)+'.'});
+  steps.push({label:'Step 7: Total income tax',ans:tax,hint:'Add together the taxes calculated for each category: '+money(tax)+'.'});
+  steps.push({label:'Step 8: Income tax payable',ans:payable,hint:'Deduct PAYE already deducted ('+money(paye)+') from the total: '+money(tax)+' − '+money(paye)+' = '+money(payable)+'.'});
   const parts=[money(sal)+' salary'];if(sav)parts.push(money(sav)+' savings interest');if(div)parts.push(money(div)+' dividends');
-  return{q:'An individual has '+parts.join(', ')+' in the tax year, and no reliefs. Work out the income tax, step by step.',steps};
+  let q='An individual has '+parts.join(', ')+' in the tax year.';
+  if(reliefs)q+=' They pay '+money(loanInt)+' interest on a qualifying loan and make pension scheme contributions of '+money(pen)+'.';
+  else q+=' They have no tax reliefs.';
+  q+=' PAYE of '+money(paye)+' has already been deducted from the salary. Work out the income tax payable, following the 8 steps.';
+  return{q,steps};
 }
 function cgt(){
   const kind=pick(['standard','maintenance','maintenance','rollover','rollover','bfloss']);
