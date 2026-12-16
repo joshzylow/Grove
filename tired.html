@@ -125,7 +125,7 @@ main{padding-bottom:40px}
 .mdone{text-align:center;padding:24px 0}.mdone h2{font-size:32px;color:var(--ok)}
 </style>
 <section class="pane" id="p-match" hidden>
-  <p class="ins" style="margin-top:8px">Tap a rule, then the case or number that goes with it.</p>
+  <p class="ins" style="margin-top:8px">Tap a rule, then the case or number that goes with it. <b id="mType"></b></p>
   <div class="grid"><div class="col" id="mL"></div><div class="col r" id="mR"></div></div>
   <div id="mEnd"></div>
 </section>
@@ -453,8 +453,16 @@ $('tStem').addEventListener('click',e=>{const b=e.target.closest('.chunk');if(!b
 
 // ---------- MATCH ----------
 let sel=null,left=0;
-const nextMatch=()=>{const pool=shuf(MP.filter(x=>inSub(x,3))),pick=[],seen=new Set();
+const mtype=a=>/\b(day|days|week|weeks|month|months|year|years|hour|hours)\b/i.test(a)?'time':/[£%]|^\d|million/.test(a)?'amount':'rule';
+let lastType='';
+const nextMatch=()=>{const all=MP.filter(x=>inSub(x,3)),by={};
+  for(const p of all)(by[mtype(p[2])]=by[mtype(p[2])]||[]).push(p);
+  let types=Object.keys(by).filter(t=>new Set(by[t].map(p=>p[2])).size>=4);
+  if(types.length>1)types=types.filter(t=>t!==lastType);
+  const ty=types.length?types[Math.random()*types.length|0]:null;lastType=ty||'';
+  const pool=shuf(ty?by[ty]:all),pick=[],seen=new Set();
   for(const p of pool){if(seen.has(p[2]))continue;seen.add(p[2]);pick.push(p);if(pick.length===6)break}
+  $('mType').textContent=ty?{time:'This round: time limits',amount:'This round: money and percentages',rule:'This round: cases and rules'}[ty]:'';
   left=pick.length;sel=null;$('mEnd').innerHTML=pick.length?'':'<p class=ins>No green pairs in these subjects.</p>';
   $('mL').innerHTML=pick.map((p,i)=>`<button class="tile" data-i="${i}" data-s="L">${esc(p[1])}</button>`).join('');
   $('mR').innerHTML=shuf(pick.map((p,i)=>[p,i])).map(([p,i])=>`<button class="tile" data-i="${i}" data-s="R">${esc(p[2])}</button>`).join('');
