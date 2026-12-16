@@ -79,7 +79,9 @@ main{padding-bottom:40px}
 .card .hT{right:18px;color:var(--ok)}.card .hF{left:18px;color:var(--bad)}
 .card.under{transform:scale(.95) translateY(12px);opacity:.6}
 .fb{position:absolute;inset:0;border-radius:24px;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:10px;z-index:5}
-.fb.ok{background:var(--okbg);border:2px solid var(--ok)}.fb.bad{background:var(--badbg);border:2px solid var(--bad)}
+.fb.ok{background:var(--okbg);border:2px solid var(--ok)}
+.flash{position:absolute;inset:0;border-radius:24px;z-index:5;background:var(--ok);pointer-events:none;animation:fl .38s ease-out forwards}
+@keyframes fl{0%{opacity:.55}100%{opacity:0}}.fb.bad{background:var(--badbg);border:2px solid var(--bad)}
 .fb h2{font-size:30px}.fb.ok h2{color:var(--ok)}.fb.bad h2{color:var(--bad)}
 .fb p{margin:0;font-size:18px}.fb small{color:var(--mute);font-size:14px}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
@@ -87,11 +89,19 @@ main{padding-bottom:40px}
 .bF{border-color:var(--bad);color:var(--bad)}.bT{border-color:var(--ok);color:var(--ok)}
 .bN{border-color:var(--acc);background:var(--acc);color:var(--accInk);width:100%}
 .note{color:var(--mute);font-size:13px;text-align:center;margin-top:12px}
+.prevbtn{display:block;width:100%;min-height:44px;margin-top:10px;border-radius:14px;border:2px dashed var(--line);color:var(--mute);font-weight:700;font-size:15px}
+.prevbtn:disabled{opacity:.4;cursor:default}
+.prevbox{margin-top:10px;padding:14px 16px;border-radius:16px;background:var(--bg2);border:2px solid var(--line)}
+.prevbox[hidden]{display:none}
+.prevbox b{display:block;font-size:13px;margin-bottom:4px}
+.prevbox p{margin:4px 0 0}
 </style>
 <main class="wrap">
 <section class="pane" id="p-swipe">
   <div class="stage" id="stage"></div>
   <div class="btns"><button class="big bF" id="sF">← False</button><button class="big bT" id="sT">True →</button></div>
+  <button class="prevbtn" id="sPrev" disabled>Show last card’s explanation</button>
+  <div class="prevbox" id="prevBox" hidden></div>
   <p class="note">Swipe right for true, left for false. Wrong answers go to Missed.</p>
 </section>
 
@@ -422,12 +432,16 @@ const nextSwipe=()=>{if(!sq.length)sq=shuf(SW.filter(x=>inSub(x,4)));cur=sq.pop(
   $('stage').innerHTML=(nx?`<div class="card under"><span class="sub">${SUBJ[nx[0]]}</span><div class="stmt">${esc(nx[1])}</div></div>`:'')+
   `<div class="card" id="card"><span class="sub">${SUBJ[cur[0]]}${cur[4]?' · <i class=gb>green</i>':''}</span><span class="hint hT">TRUE</span><span class="hint hF">FALSE</span><div class="stmt">${esc(cur[1])}</div></div>`;
   busy=false;bindDrag($('card'))};
-const answer=v=>{if(busy)return;busy=true;const ok=(v===!!cur[2]);tick(ok);
+let prev=null;
+const showPrev=()=>{const p=prev,box=$('prevBox');box.innerHTML=`<b style="color:var(--${p.ok?'ok':'bad'})">You were ${p.ok?'right':'wrong'} · ${p.c[2]?'TRUE':'FALSE'}</b><div>${esc(p.c[1])}</div>${p.c[3]?`<p>${esc(p.c[3])}</p>`:''}`};
+$('sPrev').addEventListener('click',()=>{if(!prev)return;const box=$('prevBox');box.hidden=!box.hidden;if(!box.hidden)showPrev();$('sPrev').textContent=box.hidden?'Show last card’s explanation':'Hide explanation'});
+const answer=v=>{if(busy)return;busy=true;const ok=(v===!!cur[2]);tick(ok);prev={c:cur,ok};$('sPrev').disabled=false;if(!$('prevBox').hidden)showPrev();
   const c=$('card');c.style.transform=`translateX(${v?140:-140}%) rotate(${v?18:-18}deg)`;c.style.opacity=0;
   if(!ok)miss(cur[1],(cur[2]?'TRUE. ':'FALSE. ')+cur[3]);
   const fb=document.createElement('div');fb.className='fb '+(ok?'ok':'bad');
-  fb.innerHTML=`<h2>${ok?'Yep':'Nope'} — ${cur[2]?'true':'false'}</h2>${cur[3]?`<p>${esc(cur[3])}</p>`:''}<small>${ok?'Tap to continue':'Added to Missed · tap to continue'}</small>`;
-  setTimeout(()=>{$('stage').appendChild(fb);const t=setTimeout(nextSwipe,ok?1600:60000);fb.addEventListener('click',()=>{clearTimeout(t);nextSwipe()})},180)};
+  fb.innerHTML=`<h2>${ok?'Yep':'Nope'} — ${cur[2]?'true':'false'}</h2>${cur[3]?`<p>${esc(cur[3])}</p>`:''}<small>Added to Missed · tap to continue</small>`;
+  if(ok){fb.className='flash';fb.innerHTML='';setTimeout(()=>{$('stage').appendChild(fb);setTimeout(nextSwipe,380)},120);return}
+  setTimeout(()=>{$('stage').appendChild(fb);fb.addEventListener('click',nextSwipe)},180)};
 const bindDrag=c=>{let x0=null,dx=0;
   c.addEventListener('pointerdown',e=>{x0=e.clientX;dx=0;c.classList.add('drag');c.setPointerCapture(e.pointerId)});
   c.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;
