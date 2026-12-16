@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tired mode · Grove</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#1b1426">
+<script>(function(){var t;try{t=localStorage.getItem("grove-theme")}catch(e){}if(t!=="dark"&&t!=="light")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==="dark"?"#1b1426":"#173c2f"})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1e6,#1b1426);--bg2:light-dark(#e2e8d8,#271d36);--card:light-dark(#fbfcf7,#33274a);--ink:light-dark(#1a2a22,#f3ecff);--mute:light-dark(#5b6b61,#b5a8cc);--acc:light-dark(#22513f,#ffb38a);--accInk:light-dark(#fff,#2a1a10);--hi:light-dark(#b06d00,#ffb38a);--ok:light-dark(#2f7d4a,#8fe3c0);--bad:light-dark(#b42318,#ff8a8a);--line:light-dark(#d6dccb,#43355e);--okbg:light-dark(#e8f4ea,#173a30);--badbg:light-dark(#fbe9e7,#3d1d25);--gtx:light-dark(#2f6b1f,#9fd77a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2{font-family:'Silkscreen','Pixelify Sans',Nunito,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:light-dark(linear-gradient(#173c2f,#22513f),linear-gradient(#120d1b,var(--bg)));color:light-dark(#eaf3e3,inherit);padding:22px 0 10px;position:relative;overflow:hidden}
+.moon,.stars{display:var(--night,none)}:root[data-theme=dark]{--night:block}
+.moon{position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fff3e3,#ffcfa8 60%,#f39f7a);box-shadow:0 0 80px #ffb38a55;opacity:.9}
+.moon::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#e9a888;left:40px;top:80px;opacity:.5}
+.stars{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 50% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 60%,#fff,transparent),radial-gradient(1px 1px at 10% 75%,#fff,transparent),radial-gradient(1px 1px at 40% 55%,#ddd,transparent);opacity:.6}
+header h1{font-size:36px;position:relative}
+.hrow{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.themebtn{min-height:40px;padding:0 14px;border-radius:999px;border:2px solid light-dark(#ffffff55,#ffb38a);color:light-dark(#eaf3e3,#ffb38a);font-weight:800;font-size:14px;margin-right:84px}
+.back{position:relative;display:inline-flex;align-items:center;min-height:44px;color:light-dark(#f2b134,#ffb38a);font-weight:800;text-decoration:none}
+header p{margin:4px 0 0;color:light-dark(#b9d3bf,#b5a8cc);position:relative;max-width:30ch}
+.tabs{display:flex;gap:6px;margin-top:16px;position:relative}
+.tabs button{flex:1;min-height:48px;border-radius:14px;background:light-dark(#ffffff1f,var(--bg2));border:2px solid light-dark(#ffffff40,var(--line));color:light-dark(#eaf3e3,var(--ink));font-weight:800;font-size:15px}
+.tabs button[aria-selected=true]{background:light-dark(#f2b134,#ffb38a);color:#2a1a10;border-color:light-dark(#f2b134,#ffb38a)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.chips button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute);font-size:14px;font-weight:600}
+.chips button.on{border-color:var(--ok);color:var(--ok);background:#8fe3c014}
+.chips .g{border-color:#70ad47;color:var(--gtx)}.chips .g.on{background:#70ad47;color:#10200a;border-color:#70ad47}
+.gb{font-style:normal;color:var(--gtx)}
+.bar{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:14px;padding:6px 0}
+.bar b{color:var(--ink)}
+.bar button{min-height:36px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);font-weight:700}
+</style>
+<header>
+  <div class="stars"></div><div class="moon"></div>
+  <div class="wrap">
+    <div class="hrow"><a class="back" href="./">← Grove</a><button class="themebtn" id="themeBtn" aria-label="Switch colour theme"></button></div>
+    <h1>Tired mode</h1>
+    <p>Low-effort SQE1 revision from your FLK1 and FLK2 memorisation docs and question bank.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-swipe" aria-selected="true">Swipe</button>
+      <button role="tab" id="t-trap" aria-selected="false">Trap</button>
+      <button role="tab" id="t-match" aria-selected="false">Match</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="chips" id="chips"></div>
+  <div class="bar"><span>Today <b id="today">0</b> · streak <b id="streak">0</b></span><button id="missBtn">Missed <span id="missN">0</span></button></div>
+</div>
+
+<style>
+main{padding-bottom:40px}
+.pane[hidden]{display:none}
+.stage{position:relative;height:min(58vh,420px);margin-top:8px}
+.card{position:absolute;inset:0;background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column;justify-content:center;border:2px solid var(--line);touch-action:none;user-select:none;box-shadow:0 18px 40px light-dark(#1a2a2222,#0006);transition:transform .25s,opacity .25s}
+.card.drag{transition:none}
+.card .sub{position:absolute;top:16px;left:20px;font-size:13px;color:var(--hi);font-weight:800}
+.card .stmt{font-size:clamp(20px,5.6vw,26px);font-weight:800;line-height:1.3}
+.card .hint{position:absolute;top:16px;font-family:'Silkscreen','Pixelify Sans';font-size:22px;opacity:0;padding:2px 10px;border-radius:8px;border:3px solid}
+.card .hT{right:18px;color:var(--ok)}.card .hF{left:18px;color:var(--bad)}
+.card.under{transform:scale(.95) translateY(12px);opacity:.6}
+.fb{position:absolute;inset:0;border-radius:24px;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:10px;z-index:5}
+.fb.ok{background:var(--okbg);border:2px solid var(--ok)}.fb.bad{background:var(--badbg);border:2px solid var(--bad)}
+.fb h2{font-size:30px}.fb.ok h2{color:var(--ok)}.fb.bad h2{color:var(--bad)}
+.fb p{margin:0;font-size:18px}.fb small{color:var(--mute);font-size:14px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.big{min-height:60px;border-radius:18px;font-weight:800;font-size:18px;border:2px solid}
+.bF{border-color:var(--bad);color:var(--bad)}.bT{border-color:var(--ok);color:var(--ok)}
+.bN{border-color:var(--acc);background:var(--acc);color:var(--accInk);width:100%}
+.note{color:var(--mute);font-size:13px;text-align:center;margin-top:12px}
+</style>
+<main class="wrap">
+<section class="pane" id="p-swipe">
+  <div class="stage" id="stage"></div>
+  <div class="btns"><button class="big bF" id="sF">← False</button><button class="big bT" id="sT">True →</button></div>
+  <p class="note">Swipe right for true, left for false. Wrong answers go to Missed.</p>
+</section>
+
+<style>
+.ask{font-family:'Silkscreen','Pixelify Sans';font-size:24px;color:var(--hi);margin:10px 0 4px}
+.ins{color:var(--mute);font-size:14px;margin:0 0 12px}
+.stem{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;line-height:2.1}
+.chunk{display:inline;padding:4px 6px;border-radius:8px;font-size:18px;font-weight:600;border-bottom:2px dashed var(--line);margin-right:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.chunk:hover{background:#ffffff10}
+.chunk.key{background:#8fe3c033;border-color:var(--ok);color:var(--ok)}
+.chunk.no{background:#ff8a8a33;border-color:var(--bad);color:var(--bad)}
+.reveal{margin-top:14px;padding:18px;border-radius:20px;background:var(--bg2);border:2px solid var(--line)}
+.reveal h2{font-size:24px}.reveal .a{font-weight:800;font-size:19px;margin:6px 0}.reveal p{margin:0;color:var(--ink)}
+</style>
+<section class="pane" id="p-trap" hidden>
+  <div class="ask" id="tAsk"></div>
+  <p class="ins">Don't answer it. Just tap the phrase the question turns on. <span id="tSrc"></span></p>
+  <div class="stem" id="tStem"></div>
+  <div id="tRev"></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.col{display:grid;gap:8px;align-content:start}
+.tile{min-height:64px;border-radius:14px;background:var(--card);border:2px solid var(--line);padding:8px 10px;font-weight:700;font-size:15px;line-height:1.25;text-align:left;transition:opacity .3s,transform .15s}
+.col.r .tile{font-family:'Silkscreen','Pixelify Sans';font-weight:500;font-size:17px;color:var(--hi);text-align:center}
+.tile.sel{border-color:var(--acc);transform:scale(1.03)}
+.tile.done{opacity:.18;pointer-events:none;border-color:var(--ok)}
+.tile.shake{animation:sh .35s;border-color:var(--bad)}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.mdone{text-align:center;padding:24px 0}.mdone h2{font-size:32px;color:var(--ok)}
+</style>
+<section class="pane" id="p-match" hidden>
+  <p class="ins" style="margin-top:8px">Tap a rule, then the case or number that goes with it. <b id="mType"></b></p>
+  <div class="grid"><div class="col" id="mL"></div><div class="col r" id="mR"></div></div>
+  <div id="mEnd"></div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:20}
+.dlg[hidden]{display:none}
+.sheet{background:var(--bg2);width:100%;max-height:80vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 16px 28px;max-width:640px;margin:0 auto}
+.sheet h2{font-size:26px;margin-bottom:8px}
+.mi{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.mi b{display:block}.mi span{color:var(--mute)}
+.row{display:flex;gap:8px;margin-top:14px}.row button{flex:1;min-height:48px;border-radius:14px;border:2px solid var(--line);font-weight:800}
+.row .pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+</style>
+<div class="dlg" id="dlg" hidden><div class="sheet">
+  <h2>Missed</h2>
+  <p class="ins">Copy gives tab-separated front/back lines, ready to import into Anki.</p>
+  <div id="mList"></div>
+  <div class="row"><button class="pri" id="copy">Copy</button><button id="clear">Clear</button><button id="close">Close</button></div>
+</div></div>
+</main>
+
+<script>
+{
+const SUBJ={dr:'Disputes',bus:'Business',con:'Contract',tor:'Tort',pub:'Public law',eth:'Ethics & accounts',pro:'Property',cri:'Criminal',wt:'Wills & trusts'};
+
+// Swipe: [subject, statement, true?, note, green?]
+const SW=[
+// DR
+['dr','Personal injury (PI) limitation runs 3 years from the date of knowledge, and that includes knowing who the wrongdoer is.',1,'LA 1980 ss11, 14; extendable under s33 if equitable.',1],
+['dr','A Fatal Accidents Act claim has 6 years from the death.',0,'3 years from death or the dependant’s date of knowledge, and barred if the deceased’s own personal injury (PI) claim was already time-barred.'],
+['dr','A contribution claim must be brought within 2 years of the judgment or settlement.',1,'LA 1980 s10.'],
+['dr','Latent damage: the later of 6 years from accrual or 3 years from knowledge, with a 15-year longstop.',1,'LA 1980 ss14A, 14B.'],
+['dr','Where the choice of court is discretionary, it tends towards the High Court.',0,'It tends towards the County Court. Factors: value, complexity, public importance.',1],
+['dr','A claim that isn’t for personal injury, worth £100,000 or less, must be started in the County Court.',1,'For personal injury (PI), the threshold is under £50,000.'],
+['dr','To extend time for the claim form after the 4 months have run, a good reason is enough.',0,'After expiry, C must show it took all reasonable steps and acted promptly (CPR 7.6(3)). A good reason is the test for applying in advance.',1],
+['dr','An acknowledgement of service (AoS) filed within 14 days of deemed service of the particulars pushes the defence deadline to 28 days.',1,'Both periods run from deemed service of the particulars of claim (POC).',1],
+['dr','By agreement, parties can extend the defence deadline by up to 56 days.',0,'Up to 28 extra days by agreement (56 days in total from the POC). Anything beyond needs the court.'],
+['dr','A reply should be filed along with the directions questionnaire.',1,'CPR 15.8.',1],
+['dr','If nobody takes a step for 6 months after the defence deadline, the claim is automatically stayed.',1,'CPR 15.11. The stay can be lifted with reasons.'],
+['dr','Special measures for a vulnerable witness may need medical evidence, but the court puts participation first.',1,'',1],
+['dr','If directions can’t be agreed before the case management conference (CMC), the parties simply turn up without filing anything.',0,'File agreed directions if agreed, otherwise proposed directions, at least 7 days before.',1],
+['dr','Denton stage 1 weighs how serious the default is, including its effect on hearing dates and the conduct of litigation.',1,'Stage 2: why it happened. Stage 3: all the circumstances.',1],
+['dr','If a breach is trivial at Denton stage 1, the applicant needn’t be full and frank about it.',0,'Still be full and frank.',1],
+['dr','Denton stage 3 looks at all the circumstances in light of the overriding objective.',1,'',1],
+['dr','In the multi-track, the disclosure report is filed at least 14 days before the first case management conference (CMC).',1,'Form N263, verified by a statement of truth.',1],
+['dr','Standard disclosure only covers documents currently in a party’s control.',0,'Documents that are or were in its control.',1],
+['dr','Mentioning a privileged document in a witness statement automatically waives privilege.',0,'Disclosure only if privilege is actually waived, which turns on the facts.',1],
+['dr','The fast track covers claims up to £25,000 with a trial of up to 2 days.',0,'Trial of up to 1 day, and one expert per party in up to 2 fields.'],
+['dr','The intermediate track covers claims up to £100,000, with trials of up to 3 days and 2 experts per party.',1,'Claims issued on or after October 2023.'],
+['dr','For a personal injury (PI) claim to be on the small claims track, pain, suffering and loss of amenity (PSLA) generally can’t exceed £1,500.',1,'£5,000 for most road traffic claims.'],
+['dr','When a Part 36 offer is accepted within the relevant period, D pays C’s costs up to acceptance.',1,'',1],
+['dr','When a Part 36 offer is accepted late, D pays all of C’s costs up to acceptance.',0,'D pays up to expiry of the relevant period. The offeree pays from expiry to acceptance, unless unjust or agreed.',1],
+['dr','If C fails to beat D’s Part 36 offer, C usually pays D’s costs from expiry, plus interest.',1,'',1],
+['dr','If C matches or beats its own Part 36 offer, the additional amount is capped at £75,000.',1,'10% up to £500k, 5% above that.'],
+['dr','A Part 36 relevant period must be at least 21 days.',1,''],
+['dr','A judgment sum is payable within 14 days of the judgment being drawn up.',0,'14 days from the date of judgment (or of the costs certificate), not from drawing up or receipt.',1],
+['dr','Permission to appeal from a higher court must be sought within 21 days of the decision.',1,'Runs from the decision, not from drawing up.'],
+['dr','A third party debt order is less useful when the debtor is only owed lots of small sums.',1,'',1],
+['dr','Taking control of goods must be enforced in the High Court if the debt is £5,000 or more.',1,'County Court if under £600; either court in between.'],
+['dr','A claim form served outside the jurisdiction also has 4 months to be served.',0,'6 months.'],
+['dr','An interim application notice must be served at least 3 days before the hearing.',1,'14, 7, 3: service, respondent’s evidence, applicant’s reply.'],
+// BUS
+['bus','For a buy-back out of capital, the solvency statement and auditor’s report are filed at Companies House.',1,'Along with the special resolution.',1],
+['bus','For a buy-back out of capital, payment is made 5 to 7 weeks after the special resolution.',1,'Creditors and members can object in that window.'],
+['bus','The date a charge is registered decides its priority.',0,'Registration within 21 days doesn’t decide priority. An unregistered charge is void against a liquidator and the debt becomes payable at once.',1],
+['bus','Short notice for a private company general meeting (GM) needs a majority in number holding at least 90%.',1,'Articles can raise this to 95%.'],
+['bus','By default, a written resolution lapses after 28 days.',1,''],
+['bus','A person with significant control holds at least 20% of the shares or votes.',0,'More than 25%, or the power to appoint or remove a board majority, or significant influence.'],
+['bus','A substantial property transaction is over £100,000, or over £5,000 and more than 10% of net assets.',1,'Needs an ordinary resolution of the members.'],
+['bus','Loans to directors are allowed without approval for company expenditure up to £50,000.',1,'Minor loans up to £10,000; credit transactions up to £15,000.'],
+['bus','Holders of 15% of a class who didn’t consent can challenge a variation of class rights within 21 days.',1,''],
+['bus','Stamp duty on a share transfer is 0.5%, with nothing due on £1,000 or less.',1,''],
+['bus','A return of allotment must be filed within 28 days.',0,'Within one month. The register of members is updated within 2 months.'],
+['bus','A floating charge given without fresh consideration to an unconnected person is avoided if made within 2 years.',0,'12 months for unconnected persons, 2 years if connected (Insolvency Act 1986 s245).'],
+['bus','Preferential employee claims cover unpaid wages from the previous 4 months, capped at £800.',1,'Plus accrued holiday pay and pension contributions.'],
+['bus','The prescribed part is capped at £800,000 for floating charges created after April 2020.',1,'50% of the first £10,000, 20% after.'],
+['bus','The administrator’s proposals must go to creditors within 8 weeks.',1,''],
+['bus','A company voluntary arrangement (CVA) is approved by 75% by value, unless over 50% of unconnected creditors vote against.',1,''],
+['bus','In personal bankruptcy, the transaction at an undervalue (TUV) look-back is 5 years.',1,'Between 2 and 5 years, insolvency must be shown (presumed for associates).'],
+['bus','Income tax step 2: total income minus reliefs gives net income.',1,'',1],
+['bus','Income tax step 3: net income minus the personal allowance gives taxable income.',1,'',1],
+['bus','The personal allowance disappears completely once net income passes £100,000.',0,'It tapers by £1 for every £2 over £100,000, reaching zero at £125,140.'],
+['bus','For capital gains tax (CGT), enhancement expenditure is deductible but maintenance isn’t.',1,'',1],
+['bus','A company’s capital losses can be carried back against the previous year’s gains.',0,'Current and future gains only; no carry back.',1],
+['bus','A corporation tax (CT) trading loss can be carried back 12 months (3 years if the trade ceases).',1,'Claim within 2 years.'],
+['bus','Corporation tax is 25% on profits over £250,000 and 19% at £50,000 or less.',1,'Marginal relief in between.'],
+['bus','VAT registration is compulsory once taxable turnover exceeds £90,000 in 12 months.',1,'Deregistration below £88,000.'],
+['bus','Limited liability partnerships (LLPs) must notify Companies House of membership changes within 14 days.',1,''],
+// CON
+['con','A face-to-face mistake as to identity usually makes the contract void.',0,'Usually voidable, not void.',1],
+['con','The Consumer Rights Act 2015 (CRA) lets a trader exclude services terms entirely if the exclusion is clear.',0,'A trader can’t exclude them so far as to stop the consumer recovering the price.',1],
+['con','The Consumer Rights Act 2015 (CRA) fairness test doesn’t apply to price or main subject matter terms, if they are transparent and prominent.',1,'',1],
+['con','Remoteness is judged at the time of contracting.',1,'Hadley v Baxendale: arising naturally, or in both parties’ contemplation.',1],
+['con','A consumer has 30 days for the short-term right to reject goods.',1,'Runs from ownership, delivery and notification.'],
+['con','In a battle of the forms, the last shot usually wins.',1,''],
+['con','Assignment needs the other party’s consent; novation doesn’t.',0,'The other way round: novation needs consent.'],
+['con','Loss of a chance is recoverable if the chance was more than speculative.',1,''],
+// TOR
+['tor','Doctors only need to mention alternative treatments that a responsible body of opinion would see as reasonable.',1,'Montgomery for material risks; McCulloch for reasonable alternatives.',1],
+['tor','A secondary victim must show that psychiatric (not physical) harm was foreseeable.',1,'',1],
+['tor','A secondary victim must have witnessed the defendant’s breach.',0,'They must witness the accident or its immediate aftermath, not the breach.',1],
+['tor','Siblings are presumed to have a close tie of love and affection.',0,'Presumed for parents and spouses, not siblings.'],
+['tor','General damages cover future financial losses and non-quantifiable losses.',1,'',1],
+['tor','The estate can claim pain, suffering and loss of amenity (PSLA) up to the date of death under the Law Reform (Miscellaneous Provisions) Act 1934.',1,'',1],
+['tor','Fatal Accidents Act (FAA) dependants include close blood relatives, spouses and 2-year cohabitees.',1,'',1],
+['tor','A lent employee’s general employer stays liable unless the temporary employer has enough control; both can be liable.',1,'Shared control gives dual liability (Viasystems). Mersey Docks says shifting liability is a heavy burden.',1],
+['tor','Coming to the nuisance is a defence.',0,'It isn’t, unless the claimant changed the use of their land.'],
+['tor','20 years of nuisance with acquiescence can give a defence of prescription.',1,''],
+['tor','Consumer Protection Act 1987 (CPA) property damage must exceed £275 and the property must be for private use.',1,''],
+['tor','Consumer Protection Act 1987 (CPA) claims run 3 years from knowledge, with a 10-year longstop from supply.',1,''],
+// PUB
+['pub','Judicial review (JR) claims: promptly, and in any event within 3 months.',1,'6 weeks for planning; 30 days for procurement.'],
+['pub','Parties can agree between themselves to extend the judicial review (JR) time limit.',0,'Not by consent; only the court can extend.'],
+['pub','A Human Rights Act (HRA) claim must be brought within 1 year (extendable if equitable).',1,''],
+['pub','The government aims to respond to select committee reports within 60 days.',1,''],
+['pub','Police can ban a public assembly under s14 Public Order Act.',0,'s14 allows conditions only. Processions can be prohibited for up to 3 months (s13).'],
+['pub','District judges need 5 years’ post-qualification experience (PQE); circuit judges and High Court judges need 7.',1,''],
+// ETH
+['eth','The competence standard is breached when a solicitor misses a deadline and it causes direct harm.',1,'',1],
+['eth','Referral fees are banned in criminal matters and in personal injury (PI) or death claims.',1,'Unless genuinely for services provided.',1],
+['eth','A client care letter should clearly set out instructions, general information, costs and the complaints procedure.',1,'With a continuing duty to update.',1],
+['eth','On a fixed fee, a solicitor can charge more if the work turns out more complex.',0,'Not unless the client agreed in advance.',1],
+['eth','The professional exemption needs no commission kept, the activity incidental, and arising from a particular professional service.',1,'All three, not any one.',1],
+['eth','Accounts Rules breaches must be corrected immediately.',0,'Rule 6.1: breaches are corrected promptly; money improperly withdrawn is replaced immediately.',1],
+['eth','A cheque payable to a third party should be paid into client account.',0,'It can’t go into client account. Forward it.',1],
+['eth','If a client ledger is short, the firm tops it up from business money, never from other clients’ money.',1,'',1],
+['eth','Accounting records must be kept for at least 6 years.',1,'',1],
+['eth','Client account reconciliations must be done at least every 5 weeks.',1,'Signed off by the compliance officer for finance and administration (COFA) or a manager.'],
+['eth','The accountant’s report is due within 6 months of the end of the accounting period.',1,'If one is required.'],
+['eth','A residual balance under £500 can be withdrawn without SRA authorisation after reasonable steps to trace the owner.',1,''],
+['eth','The firm has 8 weeks to resolve a complaint before the Legal Ombudsman.',1,''],
+['eth','Damages-based agreement (DBA) caps: 25% in personal injury (PI), 35% in employment, 50% in everything else.',1,''],
+['eth','After a suspicious activity report (SAR), if the National Crime Agency (NCA) gives no reply within 7 working days, consent is deemed.',1,'If refused, a 31-day moratorium.'],
+['eth','Beneficial owners for customer due diligence (CDD) are those with more than 25%.',1,''],
+// PRO
+['pro','Holding the deposit is one of the Formula B undertakings.',0,'The undertakings are to hold the signed contract to order, send it that day, and (buyer) send the deposit.',1],
+['pro','After a notice to complete, completion must happen within 10 working days.',1,'Time then becomes of the essence.'],
+['pro','The standard deposit is 10%.',1,'If less was paid, the balance is due on service of a notice to complete.'],
+['pro','A tenant’s qualified repair covenant is usual in an full repairing and insuring (FRI) lease.',0,'Full repairing and insuring (FRI) leases use a full repairing covenant; qualified is exceptional.',1],
+['pro','Ground (f) needs a settled intention to demolish or substantially reconstruct.',1,'',1],
+['pro','Ground (g) needs the landlord to have owned the reversion for 2 years.',0,'5 years.',1],
+['pro','Ground (c) covers a tenancy of part, where the whole is worth more than its parts.',0,'That’s ground (e). Ground (c) is substantial breach.',1],
+['pro','Compensation is 1x rateable value, or 2x if the tenant has occupied for 14 years.',1,'Payable on grounds (e), (f) and (g).',1],
+['pro','On renewal, the court can grant a new lease of up to 15 years.',1,''],
+['pro','A s25 notice must be given 6 to 12 months before the termination date.',1,''],
+['pro','To contract out with less than 14 days’ notice, the tenant needs a statutory declaration.',1,'14 days or more: a simple signed declaration.'],
+['pro','A s27 notice must be given at least 3 months before contractual expiry.',1,''],
+['pro','Commercial rent arrears recovery (CRAR) needs at least 7 days’ principal rent due, on purely commercial premises.',1,'Not service charge.'],
+['pro','The stamp duty land tax (SDLT) return is due within 14 days of completion.',1,'Land transaction tax (LTT) in Wales: 30 days.'],
+['pro','A deed must be intended as a deed, validly executed and delivered.',1,'',1],
+['pro','On assignment of a post-1995 lease, the original tenant is released, including from its own past breaches.',0,'It stays liable for its own breaches.',1],
+['pro','Legal leases of 7 years or less override registered dispositions.',1,'LRA 2002 Sch 3 para 1.'],
+['pro','Prescription needs 20 years’ use without force, secrecy or permission.',1,''],
+// CRI
+['cri','Assault, battery and criminal damage of £5,000 or less are summary only.',1,'',1],
+['cri','ABH and s20 GBH are indictable only.',0,'Both are either way.',1],
+['cri','s18 GBH with intent and aggravated burglary are indictable only.',1,'',1],
+['cri','Burglary is always triable either way.',0,'A third domestic burglary, and dwelling burglary with violence, are indictable only.',1],
+['cri','The prosecution can’t rely on most bail objections if there is no real prospect of an immediate custodial sentence.',1,'',1],
+['cri','The legal aid means test is automatically met for under-18s and those on specified benefits.',1,'',1],
+['cri','The legal aid merits test is automatically met for indictable-only cases and cases in the Crown Court.',1,'',1],
+['cri','Hearsay is an out-of-court statement made to make someone believe it, later relied on as proof.',1,'',1],
+['cri','CCTV footage is hearsay.',0,'It isn’t a statement by a person.'],
+['cri','For a s116 fear application, the court considers unfairness and special measures.',1,'Fear must be proved beyond reasonable doubt.',1],
+['cri','A spouse is compellable for the prosecution where the charge involves injury or threat to the spouse or someone under 16.',1,'Also sexual offences against under-16s.',1],
+['cri','An appeal from the magistrates to the Crown Court against conviction must be lodged within 15 business days of conviction.',0,'15 business days of sentence, even for a conviction appeal.',1],
+['cri','Whether a youth goes to youth or adult court depends on their age at the date of the offence.',0,'It depends on their age at the date of first hearing, not charge or offence.',1],
+['cri','The first detention review is within 6 hours of authorisation, then every 9 hours.',1,''],
+['cri','The detention clock starts at the moment of arrest.',0,'It starts on arrival at the station (the relevant time).'],
+['cri','Access to a solicitor can be delayed up to 36 hours for an indictable offence, on a superintendent’s authority.',1,''],
+['cri','A summary offence must be prosecuted within 6 months.',1,''],
+['cri','Custody time limits: 56 days in the magistrates’ court, 182 days in the Crown Court.',1,''],
+['cri','A prosecution appeal against bail must be confirmed in writing within 2 hours.',1,'Then heard within 48 hours, excluding weekends.'],
+['cri','The burglary maximum is 14 years in a dwelling, 10 otherwise.',1,''],
+['cri','A suspended sentence’s operational period is 6 months to 2 years.',1,''],
+['cri','A detention and training order (DTO) runs 4 to 24 months.',1,''],
+['cri','A husband and wife alone can be guilty of conspiracy.',0,'An agreement only between spouses isn’t a statutory conspiracy (Criminal Law Act 1977 s2(2)).'],
+// WT
+['wt','A professional personal representative (PR) can charge with the written consent of the other personal representatives (PRs); a lay PR needs an express clause.',1,'',1],
+['wt','If a non-issue beneficiary predeceases, s33 passes the gift to their children.',0,'s33 only saves gifts to issue. Otherwise the gift lapses.',1],
+['wt','A reversionary (remainder) interest is excluded property for inheritance tax (IHT).',1,'',1],
+['wt','The annual exemption is £3,000 per tax year (6 Apr–5 Apr), and last year’s can be carried forward once.',1,'Max £6,000. Check which tax year the gift falls in.',1],
+['wt','Payments to maintain a spouse or former spouse are transfers of value.',0,'They aren’t treated as transfers of value.',1],
+['wt','Agricultural property relief (APR) needs 2 years’ occupation for agriculture, or 7 years’ ownership with agricultural occupation by anyone, immediately before the transfer.',1,'',1],
+['wt','The residence nil rate band (RNRB) tapers by £1 for every £2 the estate exceeds £2 million.',1,'',1],
+['wt','When assets pass to a beneficiary, the personal representatives (PRs) make a disposal for capital gains tax (CGT).',0,'No disposal; the beneficiary acquires at probate value.',1],
+['wt','A spouse must survive by 28 days to inherit on intestacy.',1,''],
+['wt','On intestacy, the spouse’s statutory legacy (with issue) is £322,000.',1,''],
+['wt','On intestacy, grandparents take before siblings.',0,'Siblings take first.'],
+['wt','A 1975 Act claim must be brought within 6 months of the grant.',1,''],
+['wt','A deed of variation must be made within 2 years of death.',1,''],
+['wt','Inheritance tax (IHT) taper relief starts once the donor survives 3 years.',1,'20% off for each year after that.'],
+['wt','If at least 10% of the net estate goes to charity, the death rate falls to 36%.',1,''],
+['wt','Inheritance tax (IHT) is due 6 months after the end of the month of death.',1,'The account is due within 12 months.'],
+['wt','The small gifts exemption (£250) can be combined with the annual exemption for one recipient.',0,'It can’t, and it’s lost entirely if the gift exceeds £250.'],
+['wt','s27 Trustee Act 1925 notices give claimants 2 months.',1,''],
+['wt','A trust of chattels needs no formalities.',1,'So it can work even if a deed fails.',1],
+['wt','Breach of trust claims have a 6-year limit, with no limit for fraud.',1,''],
+['wt','The perpetuity period is 125 years.',1,'']
+];
+
+// Match: [subject, rule, answer, green?]
+const MP=[
+['dr','Personal injury (PI) limitation','3 years'],['dr','Contribution claim','2 years'],['dr','Latent damage longstop','15 years'],['dr','Serve claim form (UK)','4 months'],['dr','Serve claim form abroad','6 months'],['dr','Acknowledgement of service (AoS) deadline','14 days'],['dr','Defence after acknowledgement of service (AoS)','28 days'],['dr','Automatic stay','6 months'],['dr','Small claims limit','£10,000'],['dr','Fast track limit','£25,000'],['dr','Intermediate track limit','£100,000'],['dr','Part 36 relevant period','21 days'],['dr','Pay a judgment','14 days from judgment',1],['dr','Interim application served','3 days before'],['dr','Pre-trial checklist','8 weeks before trial'],['dr','Trial bundle','3 to 7 days before'],['dr','Personal injury (PI) protocol: acknowledge','21 days'],['dr','Personal injury (PI) protocol: investigate','3 months'],['dr','Late Part 36 acceptance: offeree pays','From expiry',1],['dr','Disclosure report before case management conference (CMC)','14 days',1],['dr','Late claim form extension','All reasonable steps + promptly',1],
+['bus','Special resolution','75%'],['bus','General meeting (GM) notice (private)','14 clear days'],['bus','Short notice consent','90%'],['bus','Person with significant control (PSC) threshold','More than 25%'],['bus','Written resolution lapses','28 days'],['bus','Charge registration','21 days'],['bus','Floating charge (unconnected)','12 months'],['bus','Preference (unconnected)','6 months'],['bus','Transaction at an undervalue (TUV) (company)','2 years'],['bus','Transaction at an undervalue (TUV) (bankruptcy)','5 years'],['bus','Substantial property transaction (SPT) threshold','£100,000'],['bus','Minor loans to directors','£10,000'],['bus','Bankruptcy petition','£5,000'],['bus','Winding-up debt','Over £750'],['bus','Administrator’s proposals','8 weeks'],['bus','Buy-back payment window','5 to 7 weeks'],['bus','Minimum plc capital','£50,000'],['bus','VAT registration','£90,000'],['bus','Net income minus personal allowance','Taxable income',1],['bus','Capital losses carried','Forward only',1],['bus','Unregistered charge','Void vs liquidator',1],
+['con','Mistaken identity face to face','Voidable',1],['con','Remoteness judged at','Time of contract',1],['con','Short-term right to reject','30 days'],['con','Last shot wins','Battle of the forms'],['con','Needs counterparty consent','Novation'],
+['tor','Secondary victim controls','Alcock'],['tor','Reasonable alternatives','McCulloch',1],['tor','Material risks','Montgomery'],['tor','Estate’s claim','Law Reform (Miscellaneous Provisions) Act 1934',1],['tor','Dependants’ claim','Fatal Accidents Act (FAA) 1976',1],['tor','Lent employee, shared control','Dual liability',1],['tor','Nuisance prescription','20 years'],['tor','Consumer Protection Act 1987 (CPA) damage threshold','£275'],['tor','Consumer Protection Act 1987 (CPA) longstop','10 years'],
+['pub','Judicial review (JR) time limit','3 months'],['pub','Planning judicial review (JR)','6 weeks'],['pub','Procurement judicial review (JR)','30 days'],['pub','Human Rights Act (HRA) claim','1 year'],['pub','Select committee response','60 days'],['pub','Procession ban','Up to 3 months'],
+['eth','Complaint before Legal Ombudsman (LeO)','8 weeks'],['eth','Reconciliation','Every 5 weeks'],['eth','Accounting records','6 years',1],['eth','Residual balance','Under £500'],['eth','Accountant’s report due','6 months'],['eth','National Crime Agency (NCA) notice period','7 working days'],['eth','National Crime Agency (NCA) moratorium','31 days'],['eth','Damages-based agreement (DBA) cap (employment)','35%'],['eth','Replace missing client money','Immediately',1],['eth','Third-party cheque','Forward it',1],
+['pro','Notice to complete','10 working days'],['pro','Standard deposit','10%'],['pro','s25 notice window','6 to 12 months'],['pro','Ground (g) ownership','5 years',1],['pro','Double compensation','14 years’ occupation',1],['pro','Tenancy of part','Ground (e)',1],['pro','Max renewal lease','15 years'],['pro','s27 notice','3 months before expiry'],['pro','Commercial rent arrears recovery (CRAR) minimum arrears','7 days’ rent'],['pro','Stamp duty land tax (SDLT) return','14 days'],['pro','Registrable lease','Over 7 years'],['pro','Easement by prescription','20 years'],
+['cri','First detention review','6 hours'],['cri','Later reviews','Every 9 hours'],['cri','Superintendent extension','36 hours'],['cri','Warrant of further detention','96 hours'],['cri','Magistrates’ court (MC) custody time limit','56 days'],['cri','Crown Court (CC) custody time limit','182 days'],['cri','Summary offence time limit','6 months'],['cri','Magistrates’ court (MC) to Crown Court (CC) appeal','15 business days of sentence',1],['cri','Youth or adult court','Age at first hearing',1],['cri','Prosecution bail appeal','2 hours'],['cri','Simple criminal damage limit','£5,000',1],['cri','Burglary max (dwelling)','14 years'],['cri','Detention and training order (DTO) range','4 to 24 months'],['cri','Operational period','6 months to 2 years'],
+['wt','Intestacy survival','28 days'],['wt','Statutory legacy','£322,000'],['wt','1975 Act claim','6 months from grant'],['wt','Deed of variation','2 years'],['wt','Annual exemption','£3,000',1],['wt','Small gifts','£250'],['wt','Residence nil rate band (RNRB) taper starts','£2 million',1],['wt','Agricultural property relief (APR) occupation','2 years',1],['wt','Agricultural property relief (APR) ownership','7 years',1],['wt','Charity rate','36%'],['wt','Nil rate band','£325,000'],['wt','Inheritance tax (IHT) payment','6 months'],['wt','s27 TA notice','2 months'],['wt','Perpetuity','125 years'],['wt','Assets to beneficiary','Probate value',1],['wt','s33 only saves','Gifts to issue',1]
+];
+
+// Trap: [subject, question, stem chunks (| between, * marks the key), answer, why, source]
+const TR=[
+['pub','Was the arrest lawful?','A protester shouts at | and threatens | counter-protesters. | *Police arrest him for breach of the peace.','Only if the officer reasonably believed a breach was happening or imminent.','Breach of the peace isn’t a criminal offence, but there is a common law power of arrest where one is occurring or imminent.','bank'],
+['pub','Can the officer do this?','A senior officer limits a protest | to two hours and 20 people, | *then bans the assembly altogether.','Restrictions yes; an outright ban no.','s14 Public Order Act 1986 lets police impose conditions on a public assembly but not ban it.','bank'],
+['pub','Which convention applies?','A minister swears at a police officer | at Downing Street | and resigns after public pressure | *over his personal conduct.','Individual ministerial responsibility.','It covers ministers’ personal conduct as well as their departments.','bank'],
+['pub','Can France sue the UK at the European Court of Human Rights (ECtHR)?','The UK bans a group of French students. | *France brings the claim | against the UK.','Yes.','Inter-state applications are allowed under Article 33 ECHR.','bank'],
+['tor','Can the hotel rely on its sign?','A conference guest is hurt | when a faulty lift door closes on his arm. | *A notice at reception excludes liability | for personal injury.','No.','A business occupier can’t exclude liability for death or personal injury caused by negligence.','bank'],
+['tor','Who can the client sue?','An accountant makes a costly error. | *He is a partner in a general partnership.','The accountant or the firm.','Partners are jointly liable for the firm’s obligations (Partnership Act 1890).','bank'],
+['tor','What can the estate recover for the coma?','A man is injured and dies two months later. | *He spent one month in a coma | and one month in conscious pain.','Loss of amenity, but not pain and suffering, for the coma.','He couldn’t feel pain while unconscious, but still lost the amenity of life (West v Shephard).','bank'],
+['dr','What should D do?','D makes a Part 36 offer | with a 21-day relevant period. | *D now needs an extra week | to find the money.','Serve notice changing the offer’s terms.','A change that’s less favourable to the offeree only takes effect when the relevant period ends.','bank'],
+['dr','How should the defence deal with the manufacturer?','A supplier’s fridges fail at a festival. | *The supplier blames the manufacturer of the motors.','Defend as normal and plead an additional claim for an indemnity against the manufacturer.','No permission needed if it’s filed with the defence (CPR 20).','bank'],
+['dr','Can the court fix the name?','The claim was issued in time, | *but the defendant’s name was misspelt, | and limitation has since expired.','Yes, but only in limited circumstances.','CPR 19.5 allows a change after limitation only in narrow cases, such as a genuine mistake over the name.','bank'],
+['eth','Can the firm rely on the professional exemption?','A firm with £1m fees | *earns £50,000 from selling securities | while winding up estates.','Yes.','The financial services work is incidental, being a minor part of the firm’s overall work.','bank'],
+['eth','Whose identity must be verified?','The client is a private company. | *You only deal with a junior employee.','Anyone holding over 25% of shares or votes, and you must understand the ownership structure.','Money Laundering Regulations (MLR) reg 28: verify beneficial owners.','bank'],
+['eth','What can you do while unsure about privilege?','You suspect money laundering | *but aren’t sure whether legal professional privilege (LPP) applies.','Ask the money laundering reporting officer (MLRO) or get independent legal advice.','Seeking advice isn’t tipping off and doesn’t breach confidentiality.','bank'],
+['eth','Does the client have a discrimination claim?','A client breastfeeds her newborn | during a meeting. | *The solicitor asks her to stop.','Yes: direct discrimination.','Pregnancy and maternity protection covers breastfeeding for 26 weeks after birth (Equality Act 2010).','bank'],
+['eth','What must the client be told?','A client is unhappy with how the firm handled her complaint. | *The firm’s complaints process is exhausted.','She can go to the Legal Ombudsman.','The client must be told this in writing.','bank'],
+['eth','What should the solicitor do?','The firm receives the other side’s papers by mistake. | *The solicitor hasn’t read them yet.','Return them unread; no need to tell the client.','No duty to disclose information from privileged papers received by mistake.','bank'],
+['eth','How should counsel’s fee be paid?','The client’s money is in a designated deposit account. | *Counsel’s fee of £7,200 is due.','Pay from general client account, then transfer the money in from the deposit account immediately.','Disbursements aren’t paid directly from a designated deposit account.','bank'],
+['eth','Can a solicitor hold client money in a joint account?','A probate solicitor | *is an executor alongside a lay co-executor.','Yes.','The Accounts Rules allow joint accounts in some situations, such as joint executorships.','bank'],
+['con','Does the man have a claim?','An auction is advertised | *“without reserve”. | The auctioneer refuses the highest bid | of £200.','Yes.','The auctioneer is bound by a collateral promise to sell to the highest bidder (Warlow v Harrison).','bank'],
+['con','What is the buyer’s message?','A shed is advertised | at £400 to £500. | *A buyer asks, “Can I have it for £350?”','An offer.','The advert was too incomplete to be an offer, so the buyer’s message is the first definite offer.','bank'],
+['con','Was a contract formed?','A TV is listed online at £25 | instead of £250. | *The customer orders four.','No.','The website listing is an invitation to treat. The order is the offer.','bank'],
+['cri','Which court sentences him?','D is charged with an indictable-only offence | committed when he was 17. | *He is 18 by the date of his first hearing.','The Crown Court, treating him as 17.','Age at first hearing decides the court, not age at the offence.','bank'],
+['cri','How does D appeal his Crown Court conviction?','D is convicted in the Crown Court. | *Sentencing is 8 weeks away.','With leave, notice within 28 days of conviction, to the Court of Appeal.','The time limit runs from conviction, not sentence.','bank'],
+['cri','What happens to the criminal damage charge?','D faces s18 wounding with intent | and basic criminal damage | *arising from the same incident.','Both go to the Crown Court.','Related summary offences can be sent with an indictable one (Crime and Disorder Act 1998 s51).','bank'],
+['cri','When did he become liable for burglary?','A drunk man breaks into the wrong house, | realises his mistake, | *and takes an umbrella on the way out.','When he took the umbrella.','s9(1)(b): theft after a trespassory entry.','bank'],
+['cri','Is the seller of the saw an accessory?','D sells a saw to a woman | *who won’t say what it’s for. | She uses it to break into a bank.','No.','He didn’t know the type of crime intended (Bainbridge).','bank'],
+['cri','Can they be guilty of conspiracy?','A husband persuades his wife | to help kill his partner. | *Nobody else is involved.','No.','An agreement only between spouses isn’t a statutory conspiracy (Criminal Law Act 1977 s2(2)).','bank'],
+['cri','Can he rely on intoxication?','A drunk man pushes a woman over. | *He is charged with common assault.','No.','Voluntary intoxication with a dangerous drug is no defence to a basic intent offence.','bank'],
+['pro','Does she have a lease?','A charity rents a shop | *until her campaign ends or six months, whichever is longer.','No interest at all.','A lease needs a certain term from the outset (Lace v Chandler).','bank'],
+['pro','How does the creditor protect its charging order?','A charging order is made | *over unregistered land.','Register it as a land charge (Class C(iii)).','It’s a general equitable charge.','bank'],
+['pro','Does the tenant have a right to run pipes?','A gym leases a basement | *with permission to install showers, | which needs pipes through the ground floor.','Yes: an implied easement by common intention.','The intended use required it.','bank'],
+['pro','Is the buyer bound by the trust?','A buyer pays market value for unregistered land. | *Nothing in the deeds shows a trust.','No.','Bona fide purchaser of a legal estate without notice.','bank'],
+['wt','Who inherits?','A man dies intestate with no children. | *His spouse dies 10 days later. | His younger brother and a niece | (his dead brother’s daughter) survive.','The younger brother and the niece.','The spouse didn’t survive 28 days. Siblings take before grandparents, and the niece takes by representation.','bank'],
+['wt','Are the gifts valid?','“My house to my daughter | *in confidence that she will do right by my other children”, | and £10,000 on trust for “my friends”.','None is valid.','Precatory words lack certainty of intention, and “friends” lacks certainty of objects.','bank'],
+['wt','Who can apply for the grant?','The executors named were | *his spouse (now divorced), | a friend, | and a son who predeceased him.','The friend only.','Divorce treats the spouse as predeceased, and a predeceasing executor can’t act.','bank'],
+['wt','Are these trusts valid?','Residue on trust | for an outdoor gym in a park, | *promoting the local church | and preserving woodland.','All valid.','Each is a charitable purpose.','bank'],
+['wt','Has equity completed the gift?','A father signs a share transfer | *but dies before posting it.','No.','He hadn’t done everything in his power (Re Rose).','bank'],
+['wt','How much can be advanced?','Lay trustees hold £400,000 for two children. | *The 23-year-old wants capital for a business.','Up to 100% of her share.','Trustee Act 1925 s32 as amended in 2014.','bank'],
+['wt','Is the recipient liable?','A trustee pays trust money to an associate | *who knows it’s a breach | and spends it on debts.','Yes, personally liable.','Knowing receipt gives a personal claim even when the money has gone.','bank'],
+['bus','Is the removal valid?','The shareholders of a private company | want to remove a director. | *They pass a written resolution.','No.','A s168 removal needs a meeting with special notice (s288(2)).','notes'],
+['bus','Is the purchase approved?','A director sells his company | a building worth £150,000. | *The board approves it.','No — members must approve.','A substantial property transaction needs an ordinary resolution (s190).','notes'],
+['dr','Is the extension available?','The claim form wasn’t served in time. | *C applies after the 4 months, | citing a good reason.','Probably not.','After expiry, C must show it took all reasonable steps and acted promptly.','notes']
+];
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k,d){try{const v=localStorage.getItem('tm_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('tm_'+k,JSON.stringify(v))}catch(e){}}};
+const dkey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+
+let S=Object.assign({mode:'swipe',subs:Object.keys(SUBJ),green:false},window.claude?.hot?.data||{});
+let missed=store.get('missed',[]);
+let day=store.get('day',{d:dkey(),n:0});if(day.d!==dkey())day={d:dkey(),n:0};
+let streak=0;
+window.claude?.hot?.snapshot?.(()=>({mode:S.mode,subs:S.subs,green:S.green}));
+
+const stat=()=>{$('today').textContent=day.n;$('streak').textContent=streak;$('missN').textContent=missed.length};
+const tick=ok=>{day.n++;store.set('day',day);streak=ok?streak+1:0;stat()};
+const miss=(f,b)=>{if(!missed.some(m=>m.f===f)){missed.push({f,b});store.set('missed',missed)}stat()};
+const inSub=(x,g)=>S.subs.includes(x[0])&&(!S.green||!!x[g]);
+
+// chips
+const drawChips=()=>{$('chips').innerHTML=`<button data-k="green" class="g ${S.green?'on':''}">Green points</button>`+Object.entries(SUBJ).map(([k,v])=>`<button data-k="${k}" class="${S.subs.includes(k)?'on':''}">${v}</button>`).join('')};
+$('chips').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;
+  if(k==='green'){S.green=!S.green;drawChips();reset();return}
+  if(S.subs.length===Object.keys(SUBJ).length)S.subs=[k];
+  else if(S.subs.includes(k)){S.subs=S.subs.filter(x=>x!==k);if(!S.subs.length)S.subs=Object.keys(SUBJ)}
+  else S.subs.push(k);
+  drawChips();reset()});
+
+// tabs
+const go=m=>{S.mode=m;['swipe','trap','match'].forEach(x=>{$('p-'+x).hidden=x!==m;$('t-'+x).setAttribute('aria-selected',x===m)})};
+['swipe','trap','match'].forEach(x=>$('t-'+x).addEventListener('click',()=>go(x)));
+
+// ---------- SWIPE ----------
+let sq=[],cur=null,busy=false;
+const nextSwipe=()=>{if(!sq.length)sq=shuf(SW.filter(x=>inSub(x,4)));cur=sq.pop();if(!cur){$('stage').innerHTML='<div class=card><div class=stmt>No green points in these subjects. Pick another subject.</div></div>';return}const nx=sq[sq.length-1];
+  $('stage').innerHTML=(nx?`<div class="card under"><span class="sub">${SUBJ[nx[0]]}</span><div class="stmt">${esc(nx[1])}</div></div>`:'')+
+  `<div class="card" id="card"><span class="sub">${SUBJ[cur[0]]}${cur[4]?' · <i class=gb>green</i>':''}</span><span class="hint hT">TRUE</span><span class="hint hF">FALSE</span><div class="stmt">${esc(cur[1])}</div></div>`;
+  busy=false;bindDrag($('card'))};
+const answer=v=>{if(busy)return;busy=true;const ok=(v===!!cur[2]);tick(ok);
+  const c=$('card');c.style.transform=`translateX(${v?140:-140}%) rotate(${v?18:-18}deg)`;c.style.opacity=0;
+  if(!ok)miss(cur[1],(cur[2]?'TRUE. ':'FALSE. ')+cur[3]);
+  const fb=document.createElement('div');fb.className='fb '+(ok?'ok':'bad');
+  fb.innerHTML=`<h2>${ok?'Yep':'Nope'} — ${cur[2]?'true':'false'}</h2>${cur[3]?`<p>${esc(cur[3])}</p>`:''}<small>${ok?'Tap to continue':'Added to Missed · tap to continue'}</small>`;
+  setTimeout(()=>{$('stage').appendChild(fb);const t=setTimeout(nextSwipe,ok?1600:60000);fb.addEventListener('click',()=>{clearTimeout(t);nextSwipe()})},180)};
+const bindDrag=c=>{let x0=null,dx=0;
+  c.addEventListener('pointerdown',e=>{x0=e.clientX;dx=0;c.classList.add('drag');c.setPointerCapture(e.pointerId)});
+  c.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;
+    c.querySelector('.hT').style.opacity=Math.max(0,dx/100);c.querySelector('.hF').style.opacity=Math.max(0,-dx/100)});
+  const up=()=>{if(x0===null)return;x0=null;c.classList.remove('drag');if(Math.abs(dx)>90)answer(dx>0);else{c.style.transform='';c.querySelectorAll('.hint').forEach(h=>h.style.opacity=0)}};
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)};
+$('sT').addEventListener('click',()=>answer(true));$('sF').addEventListener('click',()=>answer(false));
+addEventListener('keydown',e=>{if(S.mode!=='swipe')return;if(e.key==='ArrowRight')answer(true);if(e.key==='ArrowLeft')answer(false)});
+
+// ---------- TRAP ----------
+let tq=[],tc=null;
+const nextTrap=()=>{if(!tq.length)tq=shuf(TR.filter(x=>inSub(x,9)));tc=tq.pop();
+  if(!tc){$('tAsk').textContent=S.green?'Traps aren’t tagged green — turn off Green points':'No traps for this subject yet';$('tStem').innerHTML='';$('tRev').innerHTML='';return}
+  $('tAsk').textContent=tc[1];$('tRev').innerHTML='';$('tSrc').textContent=SUBJ[tc[0]]+' · '+(tc[5]==='bank'?'from your question bank':'from your notes');
+  $('tStem').innerHTML=tc[2].split('|').map((s,i)=>{s=s.trim();const k=s.startsWith('*');return `<button class="chunk" data-k="${k?1:0}">${esc(k?s.slice(1):s)}</button>`}).join(' ')};
+$('tStem').addEventListener('click',e=>{const b=e.target.closest('.chunk');if(!b||$('tRev').innerHTML)return;
+  const ok=b.dataset.k==='1';tick(ok);if(!ok)b.classList.add('no');
+  $('tStem').querySelector('[data-k="1"]').classList.add('key');
+  const key=$('tStem').querySelector('[data-k="1"]').textContent;
+  if(!ok)miss(tc[1]+' — '+tc[2].replace(/\*/g,'').replace(/\s*\|\s*/g,' '),'Key: “'+key+'”. '+tc[3]+' '+tc[4]);
+  $('tRev').innerHTML=`<div class="reveal"><h2 style="color:var(--${ok?'ok':'bad'})">${ok?'Spotted it':'The trap was the green bit'}</h2><div class="a">${esc(tc[3])}</div><p>${esc(tc[4])}</p></div><button class="big bN" style="margin-top:12px" id="tNext">Next trap</button>`;
+  $('tNext').addEventListener('click',nextTrap)});
+
+// ---------- MATCH ----------
+let sel=null,left=0;
+const mtype=a=>/\b(day|days|week|weeks|month|months|year|years|hour|hours)\b/i.test(a)?'time':/[£%]|^\d|million/.test(a)?'amount':'rule';
+let lastType='';
+const nextMatch=()=>{const all=MP.filter(x=>inSub(x,3)),by={};
+  for(const p of all)(by[mtype(p[2])]=by[mtype(p[2])]||[]).push(p);
+  let types=Object.keys(by).filter(t=>new Set(by[t].map(p=>p[2])).size>=4);
+  if(types.length>1)types=types.filter(t=>t!==lastType);
+  const ty=types.length?types[Math.random()*types.length|0]:null;lastType=ty||'';
+  const pool=shuf(ty?by[ty]:all),pick=[],seen=new Set();
+  for(const p of pool){if(seen.has(p[2]))continue;seen.add(p[2]);pick.push(p);if(pick.length===6)break}
+  $('mType').textContent=ty?{time:'This round: time limits',amount:'This round: money and percentages',rule:'This round: cases and rules'}[ty]:'';
+  left=pick.length;sel=null;$('mEnd').innerHTML=pick.length?'':'<p class=ins>No green pairs in these subjects.</p>';
+  $('mL').innerHTML=pick.map((p,i)=>`<button class="tile" data-i="${i}" data-s="L">${esc(p[1])}</button>`).join('');
+  $('mR').innerHTML=shuf(pick.map((p,i)=>[p,i])).map(([p,i])=>`<button class="tile" data-i="${i}" data-s="R">${esc(p[2])}</button>`).join('');
+  $('mL').dataset.pick=JSON.stringify(pick)};
+document.querySelector('.grid').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;
+  if(!sel||sel.dataset.s===t.dataset.s){if(sel)sel.classList.remove('sel');sel=t;t.classList.add('sel');return}
+  const ok=sel.dataset.i===t.dataset.i;tick(ok);
+  if(ok){sel.classList.add('done');t.classList.add('done');sel.classList.remove('sel');sel=null;
+    if(--left===0)$('mEnd').innerHTML=`<div class="mdone"><h2>Cleared</h2><button class="big bN" style="margin-top:14px" id="mNext">Next round</button></div>`,$('mNext').addEventListener('click',nextMatch)}
+  else{const pick=JSON.parse($('mL').dataset.pick),L=sel.dataset.s==='L'?sel:t,p=pick[L.dataset.i];miss(p[1],p[2]);
+    [sel,t].forEach(x=>{x.classList.remove('sel');x.classList.add('shake');setTimeout(()=>x.classList.remove('shake'),400)});sel=null}});
+
+// ---------- MISSED ----------
+$('missBtn').addEventListener('click',()=>{$('mList').innerHTML=missed.length?missed.slice().reverse().map(m=>`<div class="mi"><b>${esc(m.f)}</b><span>${esc(m.b)}</span></div>`).join(''):'<p class="ins">Nothing yet. Nice.</p>';$('dlg').hidden=false});
+$('close').addEventListener('click',()=>$('dlg').hidden=true);
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('dlg').hidden=true});
+$('clear').addEventListener('click',()=>{missed=[];store.set('missed',missed);stat();$('mList').innerHTML='<p class="ins">Cleared.</p>'});
+$('copy').addEventListener('click',async()=>{const txt=missed.map(m=>m.f.replace(/\t/g,' ')+'\t'+m.b.replace(/\t/g,' ')).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy',1500)});
+
+const reset=()=>{sq=[];tq=[];nextSwipe();nextTrap();nextMatch()};
+drawChips();go(S.mode);reset();stat();
+}
+</script>
+<script>{const b=document.getElementById('themeBtn'),r=document.documentElement,m=document.querySelector('meta[name=theme-color]');
+const show=()=>{b.textContent=r.dataset.theme==='dark'?'Light mode':'Dark mode'};show();
+b.addEventListener('click',()=>{const t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;m.content=t==='dark'?'#1b1426':'#173c2f';try{localStorage.setItem('grove-theme',t)}catch(e){}show()})}</script>
+</body>
+</html>
