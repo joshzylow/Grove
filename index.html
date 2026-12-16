@@ -582,7 +582,7 @@ const LS='grove-v1';
 let S={v:1,t:0,srs:{},pts:0,trees:[],sess:0,streak:0,last:'',rev:0,diff:{}};
 try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x&&x.v===1)S=x}catch(e){}
 let ui={mode:'gaps',filter:'all',sel:new Set(),q:{style:'srs',count:20,paper:'all',pool:'all',feedback:'each',bmOnly:false,subjects:[],providers:[]}};
-try{const u=JSON.parse(localStorage.getItem(LS+'-ui3')||'null');if(u){if(!['gaps','drill','time','tax','quiz'].includes(u.mode))u.mode='gaps';if(u.filter==='nums')u.filter='all';ui.mode=u.mode||ui.mode;ui.filter=u.filter||ui.filter;ui.sel=new Set(u.sel||[]);if(u.ctab)ui.ctab=u.ctab;if(u.wtc!=null)ui.wtc=u.wtc;if(u.q&&typeof u.q==='object')ui.q={...ui.q,...u.q}}}catch(e){}
+try{const u=JSON.parse(localStorage.getItem(LS+'-ui3')||'null');if(u){if(!['gaps','drill','time','tax','quiz','tired'].includes(u.mode))u.mode='gaps';if(u.filter==='nums')u.filter='all';ui.mode=u.mode||ui.mode;ui.filter=u.filter||ui.filter;ui.sel=new Set(u.sel||[]);if(u.ctab)ui.ctab=u.ctab;if(u.wtc!=null)ui.wtc=u.wtc;if(u.q&&typeof u.q==='object')ui.q={...ui.q,...u.q}}}catch(e){}
 if(!Array.isArray(ui.q.subjects)||!ui.q.subjects.length)ui.q.subjects=['Business Law and Practice','Contract Law','Dispute Resolution','Legal System of England and Wales; Constitutional and Administrative Law (including EU law)','Legal Services','Professional Conduct','Tort Law','Criminal Law','Criminal Practice','Land Law','Property Practice','Solicitors Accounts','Trusts Law','Wills and the Administration of Estates'];
 if(!Array.isArray(ui.q.providers)||!ui.q.providers.length)ui.q.providers=['QLTS','ReviseSQE','SRA','The100','BPP','ULaw'];
 ui.q.providers=[...new Set(ui.q.providers.map(p=>p==='BOO'?'BPP':p))];
@@ -1651,7 +1651,7 @@ document.getElementById('bookmarks').addEventListener('click',e=>{
 });
 
 /* ---------- setup ---------- */
-const MODES=[['gaps','Fill the gaps','statement with blanks'],['drill','Number drill','pick the right figure'],['time','Count the time','work out the deadline'],['tax','Tax calculations','stepped blanks, figure by figure'],['quiz','Quiz','3,095 SQE questions · SRS, practice, exam, revenge']];
+const MODES=[['gaps','Fill the gaps','statement with blanks'],['drill','Number drill','pick the right figure'],['time','Count the time','work out the deadline'],['tax','Tax calculations','stepped blanks, figure by figure'],['quiz','Quiz','3,095 SQE questions · SRS, practice, exam, revenge'],['tired','Tired mode','swipe true/false, trap spotter, match pairs']];
 const FILTERS=[['all','All cards'],['tough','My error cards'],['high','Often tested'],['niche','Niche points'],['compare','Look-alike rules'],['bm','Bookmarked'],['trb','Trouble blanks'],['due','Due and new only']];
 function secKey(c){return c.s+'||'+c.c}
 const SECS=[];CARDS.forEach(c=>{const k=secKey(c);if(!SECS.includes(k))SECS.push(k)});
@@ -1671,12 +1671,12 @@ function pass(c){
   if(ui.mode==='drill')return c.r.includes('{{');
   return true;
 }
-function pool(){if(ui.mode==='quiz')return quizPool();if(ui.mode==='time')return tmPool();if(ui.mode==='tax')return txPool();return CARDS.filter(c=>ui.sel.has(secKey(c))&&pass(c)&&(ui.mode!=='drill'||c.r.includes('{{')))}
+function pool(){if(ui.mode==='tired')return [1];if(ui.mode==='quiz')return quizPool();if(ui.mode==='time')return tmPool();if(ui.mode==='tax')return txPool();return CARDS.filter(c=>ui.sel.has(secKey(c))&&pass(c)&&(ui.mode!=='drill'||c.r.includes('{{')))}
 function renderSetup(){
   seg('modes',MODES,'mode');seg('filters',FILTERS,'filter');
   const isQuiz=ui.mode==='quiz';
   document.getElementById('quizCfg').classList.toggle('hidden',!isQuiz);
-  document.getElementById('cardCfg').classList.toggle('hidden',isQuiz);
+  document.getElementById('cardCfg').classList.toggle('hidden',isQuiz||ui.mode==='tired');
   if(isQuiz)renderQuizCfg();
   updateBmBadge();
   const open=new Set([...document.querySelectorAll('details.subj[open]')].map(d=>d.dataset.s));
@@ -1692,7 +1692,7 @@ function renderSetup(){
   const p=pool();
   document.getElementById('toughN').textContent=toughList().length?'('+toughList().length+')':'';
   document.getElementById('selCount').textContent='('+ui.sel.size+' picked)';
-  const all=ui.sel.size===SECS.length&&ui.filter==='all';document.getElementById('poolTxt').textContent=!ui.sel.size?'Pick at least one section under Customise.':(all?'All '+p.length+' cards, due ones first':p.length+' cards in your selection')+' · '+(ui.mode==='drill'?'Number drill':'Fill the gaps');if(ui.mode==='tax')document.getElementById('poolTxt').textContent=p.length+' calculation types (income tax, CGT, SDLT, IHT, corporation tax, VAT) with randomised figures · Tax calculations';else if(ui.mode==='time')document.getElementById('poolTxt').textContent=ui.sel.size?p.length+' deadline types from your picked subjects (BLP and DR) · Count the time':'Count the time: all '+p.length+' BLP and DR deadline types';
+  const all=ui.sel.size===SECS.length&&ui.filter==='all';document.getElementById('poolTxt').textContent=!ui.sel.size?'Pick at least one section under Customise.':(all?'All '+p.length+' cards, due ones first':p.length+' cards in your selection')+' · '+(ui.mode==='drill'?'Number drill':'Fill the gaps');if(ui.mode==='tax')document.getElementById('poolTxt').textContent=p.length+' calculation types (income tax, CGT, SDLT, IHT, corporation tax, VAT) with randomised figures · Tax calculations';else if(ui.mode==='time')document.getElementById('poolTxt').textContent=ui.sel.size?p.length+' deadline types from your picked subjects (BLP and DR) · Count the time':'Count the time: all '+p.length+' BLP and DR deadline types';else if(ui.mode==='tired')document.getElementById('poolTxt').textContent='Tired mode · low-effort swipe, trap spotter and matching pairs';
   if(ui.mode==='quiz'){const want=ui.q.count==='inf'?'∞':Math.min(ui.q.count,p.length);
     document.getElementById('poolTxt').textContent=p.length?want+' questions · Quiz · '+({srs:'SRS, due first',practice:'Practice',exam:'Exam, '+Math.round(want*1.7)+' minutes',revenge:'Revenge'}[ui.q.style])+' · '+p.length+' in your selection':'No quiz questions match those picks under Customise.';}
   document.getElementById('start').disabled=!p.length;
@@ -1744,6 +1744,7 @@ function options(c,k){
 }
 const studyEl=document.getElementById('study'),setupEl=document.getElementById('setup');
 document.getElementById('start').onclick=()=>{
+  if(ui.mode==='tired'){location.href='tired.html';return}
   if(ui.mode==='quiz'){startQuiz();return}
   if(!pool().length)return;Q=[];qi=0;sess={n:0,good:0,gr:0,start:S.pts,again:[]};
   setupEl.classList.add('hidden');sheets.forEach(id=>document.getElementById(id).classList.add('hidden'));studyEl.classList.remove('hidden');document.body.classList.add('studying');showCard();window.scrollTo(0,0);
