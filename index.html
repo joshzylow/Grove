@@ -23,7 +23,7 @@
    LAYOUT: forest band first, then the session builder or the active card in one calm column, mastery by section below. */
 :root{color-scheme:light dark;
 --pine:light-dark(#173c2f,#120d1b);--pine2:light-dark(#22513f,#33274a);
---bg:light-dark(#eef1e6,#1b1426);--paper:light-dark(#fbfcf7,#271d36);--ink:light-dark(#1a2a22,#f3ecff);
+--bg:light-dark(#173c2f,#1b1426);--paper:light-dark(#fbfcf7,#271d36);--ink:light-dark(#1a2a22,#f3ecff);
 --soft:light-dark(#5b6b61,#b5a8cc);--line:light-dark(#d6dccb,#43355e);
 --gold:light-dark(#f2b134,#ffb38a);--goldbg:light-dark(rgba(242,177,52,.20),rgba(255,179,138,.16));
 --mark:light-dark(rgba(242,177,52,.38),rgba(255,179,138,.28));--ul:light-dark(#c2410c,#ff8fa3);
@@ -42,11 +42,11 @@
 :root[data-theme=dark] .go:active{box-shadow:0 1px 0 #c27a58}
 :root[data-theme=dark] .seg button[aria-pressed=true],:root[data-theme=dark] .tog[aria-pressed=true]{background:#ffb38a;border-color:#ffb38a;color:#2a1a10}
 :root[data-theme=dark] #mapctl button,:root[data-theme=dark] #mleg{background:rgba(18,13,27,.88)}
-.themebtn{border:2px solid rgba(255,255,255,.28);background:transparent;color:#eaf3e3;border-radius:999px;min-height:40px;padding:0 14px;font:700 14px "Atkinson Hyperlegible",sans-serif}
-:root[data-theme=dark] .themebtn{color:#ffb38a;border-color:#ffb38a}
-:root[data-theme=light]{color-scheme:light;--pine:#173c2f;--pine2:#22513f;--bg:#eef1e6;--paper:#fbfcf7;--ink:#1a2a22;--soft:#5b6b61;--line:#d6dccb}:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light],:root[data-theme=light] body{background:#eef1e6}:root[data-theme=dark],:root[data-theme=dark] body{background:#1b1426}
+.themebtn{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fbfcf7;background:#fbfcf7;color:#173c2f;border-radius:50%;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35);position:relative;z-index:3}.themebtn svg{width:22px;height:22px;display:block}
+:root[data-theme=dark] .themebtn{background:#1b1426;color:#ffb38a;border-color:#ffb38a}
+:root[data-theme=light]{color-scheme:light;--pine:#173c2f;--pine2:#22513f;--bg:#173c2f;--paper:#fbfcf7;--ink:#1a2a22;--soft:#5b6b61;--line:#d6dccb}:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light],:root[data-theme=light] body{background:#173c2f}:root[data-theme=dark],:root[data-theme=dark] body{background:#1b1426}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);min-height:100vh;color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);min-height:100vh;overflow-anchor:none;color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.px{font-family:"Silkscreen","Pixelify Sans",system-ui,sans-serif;font-weight:700;line-height:1.1;text-wrap:balance}
 button{font:inherit;cursor:pointer;color:inherit}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -1506,7 +1506,7 @@ function startQuiz(ids,style){
     startedAt:Date.now(),deadline:st==='exam'?Date.now()+Q.length*1.7*60000:null,timer:null,finished:false,endedEarly:false};
   ui.mode='quiz';saveUi();
   setupEl.classList.add('hidden');sheets.forEach(id=>document.getElementById(id).classList.add('hidden'));
-  studyEl.classList.remove('hidden');document.body.classList.add('studying');window.scrollTo(0,0);
+  studyEl.classList.remove('hidden');document.body.classList.add('studying');/* keep scroll position */
   if(sess.deadline)sess.timer=setInterval(()=>{const el=document.getElementById('qTimer');const left=sess.deadline-Date.now();
     if(left<=0){finishQuiz(true);return}
     if(el){el.textContent='⏱ '+fmtClock(left);el.style.color=left<5*60000?'var(--bad)':''}},500);
@@ -1616,7 +1616,7 @@ function finishQuiz(auto){
        +'<div class="row" style="margin-top:8px"><button class="ghost" data-act="qbmres" data-id="'+esc(q.id)+'">'+(isQBm(q.id)?'★ Bookmarked':'☆ Bookmark')+'</button></div></details>'}).join('')
      +'</div>':'<p class="lede" style="margin-top:16px">Nothing wrong. The grove approves.</p>')
    +'</div>';
-  window.scrollTo(0,0);
+  /* keep scroll position */
 }
 function reportQuizQuestion(item){
   const q=item.quiz;
@@ -1655,7 +1655,7 @@ function startCardDrill(ids){
   Q=list.map(c=>({c,k:null}));qi=0;
   sess={n:0,good:0,gr:0,start:S.pts,again:[],fixed:true};
   setupEl.classList.add('hidden');sheets.forEach(id=>document.getElementById(id).classList.add('hidden'));
-  studyEl.classList.remove('hidden');document.body.classList.add('studying');window.scrollTo(0,0);showCard();
+  studyEl.classList.remove('hidden');document.body.classList.add('studying');/* keep scroll position */showCard();
 }
 document.getElementById('bookmarks').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -1766,7 +1766,7 @@ document.getElementById('start').onclick=()=>{
   if(ui.mode==='tired'){location.href='tired.html';return}
   if(ui.mode==='quiz'){startQuiz();return}
   if(!pool().length)return;Q=[];qi=0;sess={n:0,good:0,gr:0,start:S.pts,again:[]};
-  setupEl.classList.add('hidden');sheets.forEach(id=>document.getElementById(id).classList.add('hidden'));studyEl.classList.remove('hidden');document.body.classList.add('studying');showCard();window.scrollTo(0,0);
+  setupEl.classList.add('hidden');sheets.forEach(id=>document.getElementById(id).classList.add('hidden'));studyEl.classList.remove('hidden');document.body.classList.add('studying');showCard();/* keep scroll position */
 };
 function head(c){
   const s=SUBJ.find(x=>x.n===c.s);
@@ -1989,8 +1989,19 @@ renderAll();
 renderStats();
 }
 </script>
+<script>// Preserve scroll: replacing card DOM (incl. the focused button) must not jump to top, in any mode.
+(function(){try{history.scrollRestoration='manual'}catch(e){}
+let pinY=null,pinS=null,timers=[];
+const restore=()=>{if(pinY===null)return;if(Math.abs(scrollY-pinY)>1)scrollTo({top:pinY,left:0,behavior:'instant'});
+ const st=document.getElementById('study');if(st&&pinS!==null&&Math.abs(st.scrollTop-pinS)>1)st.scrollTop=pinS};
+const pin=()=>{pinY=scrollY;const st=document.getElementById('study');pinS=st?st.scrollTop:null;
+ timers.forEach(clearTimeout);timers=[0,120,300,650].map(ms=>setTimeout(restore,ms));requestAnimationFrame(restore)};
+addEventListener('pointerdown',pin,true);addEventListener('click',pin,true);
+addEventListener('keydown',e=>{if(['Enter',' ','ArrowLeft','ArrowRight','1','2','3','4'].includes(e.key))pin()},true);
+addEventListener('wheel',()=>{pinY=null},{passive:true});addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('#study,.sheet'))pinY=null},{passive:true});
+})();</script>
 <script>{const b=document.getElementById('themeBtn'),r=document.documentElement,m=document.querySelector('meta[name=theme-color]');
-const show=()=>{b.textContent=r.dataset.theme==='dark'?'Light mode':'Dark mode'};show();
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg>',MOON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.2A8.8 8.8 0 1 1 9.8 3.4a7.2 7.2 0 1 0 10.8 10.8z"/></svg>';const show=()=>{const d=r.dataset.theme==='dark';b.innerHTML=d?SUN:MOON;b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');b.title=d?'Light mode':'Dark mode'};show();
 b.addEventListener('click',()=>{const t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;m.content=t==='dark'?'#120d1b':'#173c2f';try{localStorage.setItem('grove-theme',t)}catch(e){}show()})}</script>
 <script>
 // Install prompt: offer "Install Grove" so the precached app (incl. all question
