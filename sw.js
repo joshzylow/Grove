@@ -1,15 +1,17 @@
 // Grove offline service worker — precaches the whole app (shell + question banks + icons)
 // so it works fully offline after the first visit / install.
 // Bump CACHE whenever any precached file changes, or installed users keep the old copy.
-const CACHE = 'grove-v2';
+// NOTE: no apple-touch-icon.png here — it is not in the Grove repo (404 live),
+// and one 404 makes cache.addAll() reject, killing the whole precache.
+const CACHE = 'grove-v3';
 const PRECACHE = [
   './',
   './index.html',
+  './tired.html',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png',
   './qbank1.js',
   './qbank2.js',
   './qbank3.js',
