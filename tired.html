@@ -12,10 +12,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef1e6,#1b1426);--bg2:light-dark(#e2e8d8,#271d36);--card:light-dark(#fbfcf7,#33274a);--ink:light-dark(#1a2a22,#f3ecff);--mute:light-dark(#5b6b61,#b5a8cc);--acc:light-dark(#22513f,#ffb38a);--accInk:light-dark(#fff,#2a1a10);--hi:light-dark(#b06d00,#ffb38a);--ok:light-dark(#2f7d4a,#8fe3c0);--bad:light-dark(#b42318,#ff8a8a);--line:light-dark(#d6dccb,#43355e);--okbg:light-dark(#e8f4ea,#173a30);--badbg:light-dark(#fbe9e7,#3d1d25);--gtx:light-dark(#2f6b1f,#9fd77a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:light-dark(#173c2f,#1b1426);--bg2:light-dark(#e2e8d8,#271d36);--card:light-dark(#fbfcf7,#33274a);--ink:light-dark(#1a2a22,#f3ecff);--mute:light-dark(#5b6b61,#b5a8cc);--acc:light-dark(#22513f,#ffb38a);--accInk:light-dark(#fff,#2a1a10);--hi:light-dark(#b06d00,#ffb38a);--ok:light-dark(#2f7d4a,#8fe3c0);--bad:light-dark(#b42318,#ff8a8a);--line:light-dark(#d6dccb,#43355e);--okbg:light-dark(#e8f4ea,#173a30);--badbg:light-dark(#fbe9e7,#3d1d25);--gtx:light-dark(#2f6b1f,#9fd77a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light] .bar,:root[data-theme=light] .note,:root[data-theme=light] .ins,:root[data-theme=light] .prevbtn{color:#cfe3d2}:root[data-theme=light] .bar b{color:#fbfcf7}:root[data-theme=light] .bar button,:root[data-theme=light] .prevbtn{border-color:#ffffff55;color:#eaf3e3}:root[data-theme=light] .chips button{border-color:#ffffff55;color:#eaf3e3}:root[data-theme=light] .chips button.on{border-color:#8fe3c0;color:#8fe3c0}:root[data-theme=light] .chips .g{color:#b7e39a}:root[data-theme=light] .ask{color:#f2b134}:root[data-theme=light] .mdone h2{color:#8fe3c0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);overflow-anchor:none;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 h1,h2{font-family:'Silkscreen','Pixelify Sans',Nunito,sans-serif;font-weight:700;line-height:1.05;margin:0}
@@ -33,7 +33,7 @@ header{background:light-dark(linear-gradient(#173c2f,#22513f),linear-gradient(#1
 .stars{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 50% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 60%,#fff,transparent),radial-gradient(1px 1px at 10% 75%,#fff,transparent),radial-gradient(1px 1px at 40% 55%,#ddd,transparent);opacity:.6}
 header h1{font-size:36px;position:relative}
 .hrow{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.themebtn{min-height:40px;padding:0 14px;border-radius:999px;border:2px solid light-dark(#ffffff55,#ffb38a);color:light-dark(#eaf3e3,#ffb38a);font-weight:800;font-size:14px;margin-right:84px}
+.themebtn{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:2px solid #fbfcf7;background:#fbfcf7;color:#173c2f;box-shadow:0 2px 8px rgba(0,0,0,.35);margin-right:84px;position:relative;z-index:3}.themebtn svg{width:22px;height:22px;display:block}:root[data-theme=dark] .themebtn{background:#1b1426;color:#ffb38a;border-color:#ffb38a}
 .back{position:relative;display:inline-flex;align-items:center;min-height:44px;color:light-dark(#f2b134,#ffb38a);font-weight:800;text-decoration:none}
 header p{margin:4px 0 0;color:light-dark(#b9d3bf,#b5a8cc);position:relative;max-width:30ch}
 .tabs{display:flex;gap:6px;margin-top:16px;position:relative}
@@ -435,7 +435,7 @@ const nextSwipe=()=>{if(!sq.length)sq=shuf(SW.filter(x=>inSub(x,4)));cur=sq.pop(
 let prev=null;
 const showPrev=()=>{const p=prev,box=$('prevBox');box.innerHTML=`<b style="color:var(--${p.ok?'ok':'bad'})">You were ${p.ok?'right':'wrong'} · ${p.c[2]?'TRUE':'FALSE'}</b><div>${esc(p.c[1])}</div>${p.c[3]?`<p>${esc(p.c[3])}</p>`:''}`};
 $('sPrev').addEventListener('click',()=>{if(!prev)return;const box=$('prevBox');box.hidden=!box.hidden;if(!box.hidden)showPrev();$('sPrev').textContent=box.hidden?'Show last card’s explanation':'Hide explanation'});
-const answer=v=>{if(busy)return;busy=true;const ok=(v===!!cur[2]);tick(ok);prev={c:cur,ok};$('sPrev').disabled=false;if(!$('prevBox').hidden)showPrev();
+const answer=v=>{if(busy)return;busy=true;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();const ok=(v===!!cur[2]);tick(ok);prev={c:cur,ok};$('sPrev').disabled=false;if(!$('prevBox').hidden)showPrev();
   const c=$('card');c.style.transform=`translateX(${v?140:-140}%) rotate(${v?18:-18}deg)`;c.style.opacity=0;
   if(!ok)miss(cur[1],(cur[2]?'TRUE. ':'FALSE. ')+cur[3]);
   const fb=document.createElement('div');fb.className='fb '+(ok?'ok':'bad');
@@ -443,8 +443,8 @@ const answer=v=>{if(busy)return;busy=true;const ok=(v===!!cur[2]);tick(ok);prev=
   if(ok){fb.className='flash';fb.innerHTML='';setTimeout(()=>{$('stage').appendChild(fb);setTimeout(nextSwipe,380)},120);return}
   setTimeout(()=>{$('stage').appendChild(fb);fb.addEventListener('click',nextSwipe)},180)};
 const bindDrag=c=>{let x0=null,dx=0;
-  c.addEventListener('pointerdown',e=>{x0=e.clientX;dx=0;c.classList.add('drag');c.setPointerCapture(e.pointerId)});
-  c.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;
+  c.addEventListener('pointerdown',e=>{e.preventDefault();x0=e.clientX;dx=0;c.classList.add('drag');c.setPointerCapture(e.pointerId)});
+  c.addEventListener('pointermove',e=>{if(x0===null)return;e.preventDefault();dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;
     c.querySelector('.hT').style.opacity=Math.max(0,dx/100);c.querySelector('.hF').style.opacity=Math.max(0,-dx/100)});
   const up=()=>{if(x0===null)return;x0=null;c.classList.remove('drag');if(Math.abs(dx)>90)answer(dx>0);else{c.style.transform='';c.querySelectorAll('.hint').forEach(h=>h.style.opacity=0)}};
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)};
@@ -501,8 +501,18 @@ const reset=()=>{sq=[];tq=[];nextSwipe();nextTrap();nextMatch()};
 drawChips();go(S.mode);reset();stat();
 }
 </script>
+<script>// Preserve scroll through swipe/tap card changes in every mode (focused-node removal jumps to top otherwise).
+(function(){try{history.scrollRestoration='manual'}catch(e){}
+let pinY=null,timers=[];
+const restore=()=>{if(pinY!==null&&Math.abs(scrollY-pinY)>1)scrollTo({top:pinY,left:0,behavior:'instant'})};
+const pin=()=>{pinY=scrollY;timers.forEach(clearTimeout);timers=[0,120,300,650].map(ms=>setTimeout(restore,ms));requestAnimationFrame(restore)};
+addEventListener('pointerdown',pin,true);addEventListener('click',pin,true);
+addEventListener('keydown',e=>{if(['Enter',' ','ArrowLeft','ArrowRight'].includes(e.key))pin()},true);
+addEventListener('wheel',()=>{pinY=null},{passive:true});
+addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('.card,.fb,.flash'))pinY=null},{passive:true});
+})();</script>
 <script>{const b=document.getElementById('themeBtn'),r=document.documentElement,m=document.querySelector('meta[name=theme-color]');
-const show=()=>{b.textContent=r.dataset.theme==='dark'?'Light mode':'Dark mode'};show();
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg>',MOON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.2A8.8 8.8 0 1 1 9.8 3.4a7.2 7.2 0 1 0 10.8 10.8z"/></svg>';const show=()=>{const d=r.dataset.theme==='dark';b.innerHTML=d?SUN:MOON;b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');b.title=d?'Light mode':'Dark mode'};show();
 b.addEventListener('click',()=>{const t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;m.content=t==='dark'?'#1b1426':'#173c2f';try{localStorage.setItem('grove-theme',t)}catch(e){}show()})}</script>
 </body>
 </html>
