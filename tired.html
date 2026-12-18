@@ -70,8 +70,9 @@ header p{margin:4px 0 0;color:light-dark(#b9d3bf,#b5a8cc);position:relative;max-
 <style>
 main{padding-bottom:40px}
 .pane[hidden]{display:none}
-.stage{position:relative;height:min(58vh,420px);margin-top:8px}
+.stage{position:relative;height:min(58vh,420px);margin-top:8px;contain:layout}
 .card{position:absolute;inset:0;background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column;justify-content:center;border:2px solid var(--line);touch-action:none;user-select:none;box-shadow:0 18px 40px light-dark(#1a2a2222,#0006);transition:transform .25s,opacity .25s}
+.card *{touch-action:none}
 .card.drag{transition:none}
 .card .sub{position:absolute;top:16px;left:20px;font-size:13px;color:var(--hi);font-weight:800}
 .card .stmt{font-size:clamp(20px,5.6vw,26px);font-weight:800;line-height:1.3}
@@ -504,9 +505,12 @@ drawChips();go(S.mode);reset();stat();
 <script>// Preserve scroll through swipe/tap card changes in every mode (focused-node removal jumps to top otherwise).
 (function(){try{history.scrollRestoration='manual'}catch(e){}
 let pinY=null,timers=[];
-const restore=()=>{if(pinY!==null&&Math.abs(scrollY-pinY)>1)scrollTo({top:pinY,left:0,behavior:'instant'})};
-const pin=()=>{pinY=scrollY;timers.forEach(clearTimeout);timers=[0,120,300,650].map(ms=>setTimeout(restore,ms));requestAnimationFrame(restore)};
+const restore=()=>{if(pinY!==null&&Math.abs(scrollY-pinY)>1)scrollTo(0,pinY)};
+const schedule=()=>{timers.forEach(clearTimeout);timers=[0,60,150,300,550,900,1300].map(ms=>setTimeout(restore,ms));requestAnimationFrame(restore)};
+const pin=()=>{pinY=scrollY;schedule()};
+const repin=()=>{if(pinY!==null)schedule()};
 addEventListener('pointerdown',pin,true);addEventListener('click',pin,true);
+addEventListener('pointerup',repin,true);addEventListener('touchend',repin,true);
 addEventListener('keydown',e=>{if(['Enter',' ','ArrowLeft','ArrowRight'].includes(e.key))pin()},true);
 addEventListener('wheel',()=>{pinY=null},{passive:true});
 addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('.card,.fb,.flash'))pinY=null},{passive:true});
