@@ -166,6 +166,19 @@ main{padding-bottom:40px}
 .mi{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.mi b{display:block}.mi span{color:var(--mute)}
 .row{display:flex;gap:8px;margin-top:14px}.row button{flex:1;min-height:48px;border-radius:14px;border:2px solid var(--line);font-weight:800}
 .row .pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+
+/* selected-state contrast audit: full fill + tick, both themes.
+   Subject chips previously had only a green border/tint, and in light mode
+   sat as muted text directly on the dark pine background. */
+.chips button{background:light-dark(#fbfcf7,#271d36);border:2px solid color-mix(in srgb,var(--ink) 35%,var(--line));color:light-dark(#44544a,#b5a8cc);font-weight:700}
+.chips button::before{content:"\25CB "}
+.chips button.on{background:light-dark(#f2b134,#ffb38a);border-color:light-dark(#f2b134,#ffb38a);color:#2a1a10;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 45%,transparent)}
+.chips button.on::before{content:"\2713 "}
+.chips .g{border-color:#70ad47;color:light-dark(#2f6b1f,#9fd77a)}
+.chips .g.on{background:#70ad47;color:#10200a;border-color:#70ad47}
+.tabs button[aria-selected=true]{font-weight:900;box-shadow:inset 0 0 0 2px #2a1a10}
+.tile{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.tile.sel{background:light-dark(#d7e8da,#4a3566);border-color:var(--acc);color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc),0 4px 14px rgba(0,0,0,.25)}
 </style>
 <div class="dlg" id="dlg" hidden><div class="sheet">
   <h2>Missed</h2>

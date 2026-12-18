@@ -325,6 +325,32 @@ button,summary{touch-action:manipulation}
  #prof{max-height:62dvh;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
  .sheet,#study{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 }
+
+/* selected-state contrast audit: selected must read at a glance in both themes.
+   Chips previously used --pine2, which in dark is darker than the unselected
+   border and its 14% tint was invisible on --paper. */
+:root{--selbg:light-dark(#d7e8da,#4a3566);--selline:light-dark(#22513f,#ffb38a);--selink:light-dark(#1a2a22,#f3ecff);--selsoft:light-dark(#44544a,#d9cfee);--selcheck:light-dark(#22513f,#ffb38a);--selcheckink:light-dark(#fff,#2a1a10)}
+.seg button,.tog{border-color:color-mix(in srgb,var(--ink) 38%,var(--line))}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{font-weight:800;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 55%,transparent)}
+.chip{position:relative;padding-right:38px;border-color:color-mix(in srgb,var(--ink) 30%,var(--line));color:var(--soft)}
+#quizCfg .chip{padding-right:38px}
+.chip::after{content:"";position:absolute;top:8px;right:9px;width:19px;height:19px;border:2px solid color-mix(in srgb,var(--ink) 42%,var(--line));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;line-height:1}
+.chip[aria-pressed=true]{background:var(--selbg);border-color:var(--selline);color:var(--selink);font-weight:700;box-shadow:inset 0 0 0 1px var(--selline)}
+.chip[aria-pressed=true]::after{content:"\2713";background:var(--selcheck);border-color:var(--selcheck);color:var(--selcheckink)}
+.chip[aria-pressed=true] .due{color:var(--selsoft)}
+.chip .mb{background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.ctabs button[aria-pressed=true]{color:var(--paper);border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--paper)}
+.ftabs button[aria-pressed=true],.hfil button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--paper)}
+.qopt{position:relative;padding-right:46px}
+.qopt.sel{background:light-dark(#fde9bd,#4d3620);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);font-weight:700}
+.qopt.sel::after,.qopt.right::after,.qopt.wrong::after{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900}
+.qopt.sel::after{content:"\2713";background:var(--gold);color:#2a1a10}
+.qopt.right::after{content:"\2713";background:var(--ok);color:light-dark(#fff,#10200a)}
+.qopt.wrong::after{content:"\2715";background:var(--bad);color:light-dark(#fff,#2a0f0f)}
+.opts button.right{color:light-dark(#fff,#10200a)}
+.opts button.wrong{color:light-dark(#fff,#2a0f0f)}
+.editing .on{background:var(--mark)}
+.dqo button.rec{box-shadow:inset 0 0 0 1px #e8b51f}
 </style>
 
 <body>

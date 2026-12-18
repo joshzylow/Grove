@@ -3,7 +3,7 @@
 // Bump CACHE whenever any precached file changes, or installed users keep the old copy.
 // NOTE: no apple-touch-icon.png here — it is not in the Grove repo (404 live),
 // and one 404 makes cache.addAll() reject, killing the whole precache.
-const CACHE = 'grove-v7';
+const CACHE = 'grove-v8';
 const PRECACHE = [
   './',
   './index.html',
