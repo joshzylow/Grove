@@ -38,6 +38,12 @@ button{touch-action:manipulation}
 .tile{overflow-wrap:break-word}
 @media(max-width:600px){header{padding-top:calc(14px + env(safe-area-inset-top))}header h1{font-size:30px}.tabs button{min-height:44px}}
 
+
+h1{color:light-dark(#173c2f,#f2ead8)}
+.chips{flex-wrap:wrap;overflow:visible}
+.chips .g{color:light-dark(#1f4d14,#c9f2a8)}
+.card,.swipe{min-height:0}
+.btns{position:sticky;bottom:8px}
 </style>
 </head>
 <body>
@@ -81,7 +87,7 @@ header p{margin:4px 0 0;color:light-dark(#b9d3bf,#b5a8cc);position:relative;max-
 
 <div class="wrap">
   <div class="chips" id="chips"></div>
-  <div class="bar"><span>Today <b id="today">0</b> · streak <b id="streak">0</b></span><button id="missBtn">Missed <span id="missN">0</span></button></div>
+  <div class="bar"><span>Today <b id="today">0</b> · streak <b id="streak">0</b></span><button id="missBtn">Errors <span id="missN">0</span></button></div>
 </div>
 
 <style>
@@ -120,7 +126,7 @@ main{padding-bottom:40px}
   <div class="btns"><button class="big bF" id="sF">← False</button><button class="big bT" id="sT">True →</button></div>
   <button class="prevbtn" id="sPrev" disabled>Show last card’s explanation</button>
   <div class="prevbox" id="prevBox" hidden></div>
-  <p class="note">Swipe right for true, left for false. Wrong answers go to Missed.</p>
+  <p class="note">Swipe right for true, left for false. Wrong answers go to Errors.</p>
 </section>
 
 <style>
@@ -181,7 +187,7 @@ main{padding-bottom:40px}
 .tile.sel{background:light-dark(#d7e8da,#4a3566);border-color:var(--acc);color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc),0 4px 14px rgba(0,0,0,.25)}
 </style>
 <div class="dlg" id="dlg" hidden><div class="sheet">
-  <h2>Missed</h2>
+  <h2>Errors</h2>
   <p class="ins">Copy gives tab-separated front/back lines, ready to import into Anki.</p>
   <div id="mList"></div>
   <div class="row"><button class="pri" id="copy">Copy</button><button id="clear">Clear</button><button id="close">Close</button></div>
@@ -434,14 +440,14 @@ const store={get(k,d){try{const v=localStorage.getItem('tm_'+k);return v?JSON.pa
 const dkey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 
 let S=Object.assign({mode:'swipe',subs:Object.keys(SUBJ),green:false},window.claude?.hot?.data||{});
-let missed=store.get('missed',[]);
+let errors=store.get('errors',[]);
 let day=store.get('day',{d:dkey(),n:0});if(day.d!==dkey())day={d:dkey(),n:0};
 let streak=0;
 window.claude?.hot?.snapshot?.(()=>({mode:S.mode,subs:S.subs,green:S.green}));
 
-const stat=()=>{$('today').textContent=day.n;$('streak').textContent=streak;$('missN').textContent=missed.length};
+const stat=()=>{$('today').textContent=day.n;$('streak').textContent=streak;$('missN').textContent=errors.length};
 const tick=ok=>{day.n++;store.set('day',day);streak=ok?streak+1:0;stat()};
-const miss=(f,b)=>{if(!missed.some(m=>m.f===f)){missed.push({f,b});store.set('missed',missed)}stat()};
+const miss=(f,b)=>{if(!errors.some(m=>m.f===f)){errors.push({f,b});store.set('errors',errors)}stat()};
 const inSub=(x,g)=>S.subs.includes(x[0])&&(!S.green||!!x[g]);
 
 // chips
@@ -470,7 +476,7 @@ const answer=v=>{if(busy)return;busy=true;if(document.activeElement&&document.ac
   const c=$('card');c.style.transform=`translateX(${v?140:-140}%) rotate(${v?18:-18}deg)`;c.style.opacity=0;
   if(!ok)miss(cur[1],(cur[2]?'TRUE. ':'FALSE. ')+cur[3]);
   const fb=document.createElement('div');fb.className='fb '+(ok?'ok':'bad');
-  fb.innerHTML=`<h2>${ok?'Yep':'Nope'} — ${cur[2]?'true':'false'}</h2>${cur[3]?`<p>${esc(cur[3])}</p>`:''}<small>Added to Missed · tap to continue</small>`;
+  fb.innerHTML=`<h2>${ok?'Yep':'Nope'} — ${cur[2]?'true':'false'}</h2>${cur[3]?`<p>${esc(cur[3])}</p>`:''}<small>Added to Errors · tap to continue</small>`;
   if(ok){fb.className='flash';fb.innerHTML='';setTimeout(()=>{$('stage').appendChild(fb);setTimeout(nextSwipe,380)},120);return}
   setTimeout(()=>{$('stage').appendChild(fb);fb.addEventListener('click',nextSwipe)},180)};
 const bindDrag=c=>{let x0=null,dx=0;
@@ -521,11 +527,11 @@ document.querySelector('.grid').addEventListener('click',e=>{const t=e.target.cl
     [sel,t].forEach(x=>{x.classList.remove('sel');x.classList.add('shake');setTimeout(()=>x.classList.remove('shake'),400)});sel=null}});
 
 // ---------- MISSED ----------
-$('missBtn').addEventListener('click',()=>{$('mList').innerHTML=missed.length?missed.slice().reverse().map(m=>`<div class="mi"><b>${esc(m.f)}</b><span>${esc(m.b)}</span></div>`).join(''):'<p class="ins">Nothing yet. Nice.</p>';$('dlg').hidden=false});
+$('missBtn').addEventListener('click',()=>{$('mList').innerHTML=errors.length?errors.slice().reverse().map(m=>`<div class="mi"><b>${esc(m.f)}</b><span>${esc(m.b)}</span></div>`).join(''):'<p class="ins">Nothing yet. Nice.</p>';$('dlg').hidden=false});
 $('close').addEventListener('click',()=>$('dlg').hidden=true);
 $('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('dlg').hidden=true});
-$('clear').addEventListener('click',()=>{missed=[];store.set('missed',missed);stat();$('mList').innerHTML='<p class="ins">Cleared.</p>'});
-$('copy').addEventListener('click',async()=>{const txt=missed.map(m=>m.f.replace(/\t/g,' ')+'\t'+m.b.replace(/\t/g,' ')).join('\n');
+$('clear').addEventListener('click',()=>{errors=[];store.set('errors',errors);stat();$('mList').innerHTML='<p class="ins">Cleared.</p>'});
+$('copy').addEventListener('click',async()=>{const txt=errors.map(m=>m.f.replace(/\t/g,' ')+'\t'+m.b.replace(/\t/g,' ')).join('\n');
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy',1500)});
 
 const reset=()=>{sq=[];tq=[];nextSwipe();nextTrap();nextMatch()};
