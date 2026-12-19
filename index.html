@@ -1425,7 +1425,7 @@ const QBANK_FILES=['qbank1.js','qbank2.js','qbank3.js','qbank4.js','qbank5.js'];
 function assembleQBank(){
   const meta=window.QBANK_META,parts=window.QBANK_PARTS;
   if(!meta||!parts||parts.length<QBANK_FILES.length||parts.some(x=>!Array.isArray(x)))return null;
-  const rows=parts.flat();
+  const rows=parts.flat().sort((a,b)=>a[1]-b[1]||a[2]-b[2]);      // the bank files can arrive in any order: sort by set, then question number
   QB=rows.map(r=>({id:r[0],mock:meta.mocks[r[1]][0],mockName:meta.mocks[r[1]][1].replace(/^BOO\b/,'BPP'),provider:meta.mocks[r[1]][2]==='BOO'?'BPP':meta.mocks[r[1]][2],n:r[2],paper:'FLK'+r[3],subject:meta.subjects[r[4]],correct:'ABCDE'[r[5]],stem:r[6],options:Object.fromEntries(r[7].map((v,i)=>['ABCDE'[i],v])),expl:r[8],tagUnsure:!!r[9]}));
   QBYID=Object.fromEntries(QB.map(q=>[q.id,q]));
   return QB;
@@ -1559,8 +1559,11 @@ function renderQuizCfg(){
   +'<p class="mini" style="white-space:normal;margin:0">'+st.seen+' of '+st.total+' questions seen · '+acc+' correct overall ('+st.r+' right, '+st.w+' wrong) · '+st.due+' due now · '+st.missed+' missed last time · '+Object.keys(S.qbm||{}).length+' bookmarked · '+quarIds.length+' quarantined</p>'
   +(subjAcc?'<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Accuracy by subject</summary>'+subjAcc+'</details>':'')
   +'</div>'
-  +'<div class="sec"><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, quarantine) also syncs with your Grove progress. Download a backup, or restore one — a Ninja Dojo backup works too.</p>'
-  +'<div class="row"><button class="ghost" data-qexp="1">Download quiz backup</button><button class="ghost" data-qimp="1">Restore backup</button><input type="file" id="qfile" accept="application/json,.json" hidden></div></div>'
+  +'<div class="sec"><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, quarantine) also syncs with your Grove progress. Download a backup, or restore one (a Grove restore replaces your quiz progress).</p>'
+  +'<div class="row"><button class="ghost" data-qexp="1">Download quiz backup</button><button class="ghost" data-qimp="1">Restore backup</button><input type="file" id="qfile" accept="application/json,.json" hidden></div>'
+  +'<p class="mini" style="white-space:normal;margin:12px 0 8px">From SQE1 Ninja Dojo: in the Dojo, use Download backup or Copy backup, then bring it here. It merges with your Grove progress.</p>'
+  +'<div class="row"><button class="ghost" data-qimp="1">Import Dojo file</button><button class="ghost" data-qdojopaste="1">Paste Dojo backup</button></div>'
+  +(S.dojoImport?'<p class="mini" style="white-space:normal;margin:6px 0 0">Last Dojo import: '+esc(new Date(S.dojoImport.at).toLocaleDateString())+', '+S.dojoImport.done+' questions.</p>':'')+'</div>'
   +(quarIds.length?'<div class="sec"><div class="lbl">Quarantine ('+quarIds.length+')</div><p class="mini" style="white-space:normal;margin:0 0 8px">Reported questions stay out of every quiz until you restore them.</p><ul class="bml">'
     +quarIds.map(id=>{const q=QBYID[id],x=S.qquar[id];return '<li><div class="t">'+esc(QSHORT[q.subject]||q.subject)+' · '+esc(q.mockName)+' Q'+q.n+'</div><div class="mini" style="white-space:normal">'+esc(q.stem.split(/\n{2,}/).slice(-1)[0].slice(0,160))+'</div>'+(x&&x.reason?'<div class="mini" style="white-space:normal">Reported: '+esc(x.reason)+(x.note?' — '+esc(x.note):'')+'</div>':'')+'<div class="row" style="margin-top:6px"><button class="ghost" data-qrestore="'+esc(id)+'">Restore</button></div></li>'}).join('')+'</ul></div>':'');
 }
@@ -1579,6 +1582,7 @@ document.getElementById('quizCfg').addEventListener('click',e=>{
   else if(d.qrestore){delete S.qquar[d.qrestore];persist();toast('Question restored');renderSetup();return}
   else if(d.qexp){exportQuizBackup();return}
   else if(d.qimp){const f=document.getElementById('qfile');if(f)f.click();return}
+  else if(d.qdojopaste){pasteDojo();return}
   else return;
   saveUi();renderSetup();
 });
@@ -1594,8 +1598,10 @@ async function exportQuizBackup(){
   a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Quiz backup downloaded');
 }
 function importQuizBackup(text){
-  let x;try{x=JSON.parse(text)}catch(e){toast('That file is not a quiz backup');return}
+  let x;const raw=String(text).trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'');
+  try{x=JSON.parse(raw)}catch(e){toast('That file is not a quiz backup');return}
   if(!ensureQBank()){toast('Loading question bank…');loadQBank().then(()=>importQuizBackup(text)).catch(()=>toast('Could not load the question bank'));return}
+  if(isDojoSave(x)){importDojo(x);return}      // a Ninja Dojo save: merge it rather than replace
   const srcQz=x.qz||x.q,srcBm=x.qbm||x.bm,srcQuar=x.qquar||x.quar;
   if(!srcQz&&!srcBm&&!srcQuar){toast('No quiz progress found in that file');return}
   if(!confirm('Restore this backup? It replaces your current quiz boxes, quiz bookmarks and quarantine. Card progress is untouched.'))return;
@@ -1603,6 +1609,67 @@ function importQuizBackup(text){
   if(srcBm){S.qbm={};Object.keys(srcBm).forEach(id=>{if(QBYID[id]&&srcBm[id])S.qbm[id]=1})}
   if(srcQuar){S.qquar={};Object.entries(srcQuar).forEach(([id,v])=>{if(QBYID[id]&&v)S.qquar[id]=typeof v==='object'?v:1})}
   persist();updateBmBadge();renderSetup();toast('Quiz backup restored');
+}
+/* ---------- import from SQE1 Ninja Dojo: merges into your Grove progress, never replaces it ---------- */
+// Grove holds every Dojo question under the same id. These are the few questions Grove also holds under a second id
+// (a duplicate in another mock, or a ULaw rewrite of the same scenario with the same answer): your Dojo record carries over to the twin.
+const DOJO_TWINS={f5q51:['f6q44'],f6q44:['f5q51'],s2q46:['uclp1q39'],s2q47:['uclp6q36'],s2q59:['uclp2q49'],s2q61:['uclp1q40'],s2q71:['uclp4q09'],s2q85:['uclp2q50'],r12q40:['udr3q12']};
+const isDojoSave=x=>!!x&&typeof x==='object'&&!x.groveQuiz&&!x.qz&&!!x.q&&typeof x.q==='object'&&('gold' in x||'exp' in x||'hist' in x||'eq' in x||'items' in x);
+function dojoRec(s){      // one Dojo record -> Grove's shape {b,r,w,d,t,l}
+  if(!s||typeof s!=='object')return null;
+  const r=+s.r||0,w=+s.w||0;if(!r&&!w)return null;
+  let l=s.l;if(l!==0&&l!==1)l=(+s.b===1&&w>0)?0:1;      // older Dojo saves had no "last answer": the Dojo then treated box 1 with a past miss as a mistake
+  const o={b:Math.max(1,Math.min(5,+s.b||1)),r,w,d:+s.d||0,t:+s.t||0,l};
+  if(s.x)o.x=s.x;if(s.xc&&typeof s.xc==='object')o.xc={...s.xc};      // which wrong option you picked, kept with the record
+  return o;
+}
+function mergeQRec(g,d){      // the more recent attempt sets box, due date and last result; counts take the larger, so nothing is counted twice
+  if(!g)return {...d};
+  const o={...g};if((+d.t||0)>(+g.t||0)){o.b=d.b;o.d=d.d;o.t=d.t;o.l=d.l}
+  o.r=Math.max(+g.r||0,+d.r||0);o.w=Math.max(+g.w||0,+d.w||0);
+  if(d.x&&!o.x)o.x=d.x;
+  if(d.xc){o.xc={...(g.xc||{})};Object.entries(d.xc).forEach(([k,v])=>{o.xc[k]=Math.max(+o.xc[k]||0,+v||0)})}
+  return o;
+}
+function planDojoImport(x){
+  const recs={},twins={},gone=[];
+  Object.entries(x.q||{}).forEach(([id,s])=>{const d=dojoRec(s);if(!d)return;if(!QBYID[id]){gone.push(id);return}recs[id]=d});
+  Object.entries(recs).forEach(([id,d])=>(DOJO_TWINS[id]||[]).forEach(t=>{if(QBYID[t]&&!recs[t]&&(!twins[t]||d.t>twins[t].t))twins[t]={...d,from:id}}));
+  const bm=Object.keys(x.bm||{}).filter(id=>x.bm[id]&&QBYID[id]);
+  const quar=Object.entries(x.quar||{}).filter(([id,v])=>v&&QBYID[id]);
+  const ids=Object.keys(recs),cur=S.qz||{};
+  const twinNew=Object.keys(twins).filter(t=>!cur[t]);
+  return {recs,twins,twinNew,bm,quar,gone,
+    n:{done:ids.length,wrong:ids.filter(id=>recs[id].l===0).length,both:ids.filter(id=>cur[id]).length,twin:twinNew.length,bm:bm.filter(id=>!(S.qbm&&S.qbm[id])).length,quar:quar.filter(([id])=>!(S.qquar&&S.qquar[id])).length,gone:gone.length}};
+}
+function applyDojoImport(p){
+  S.qz=S.qz||{};S.qbm=S.qbm||{};S.qquar=S.qquar||{};
+  Object.entries(p.recs).forEach(([id,d])=>{S.qz[id]=mergeQRec(S.qz[id],d)});
+  p.twinNew.forEach(t=>{const {from,...d}=p.twins[t];S.qz[t]=d});      // a twin only fills a gap: it never overrides a record Grove already has
+  p.bm.forEach(id=>{S.qbm[id]=1});
+  p.quar.forEach(([id,v])=>{if(!S.qquar[id])S.qquar[id]=typeof v==='object'?v:1});
+  S.dojoImport={at:Date.now(),done:p.n.done,wrong:p.n.wrong};
+  persist();updateBmBadge();renderSetup();
+}
+function importDojo(x){
+  const p=planDojoImport(x),n=p.n;
+  if(!n.done&&!p.bm.length&&!p.quar.length){toast('No answered questions found in that Dojo backup');return}
+  const msg='Ninja Dojo backup: '+n.done+' answered question'+(n.done===1?'':'s')+', '+n.wrong+' still marked wrong.\n\n'
+    +'Merge into Grove?\n'
+    +'• Your Grove progress is kept. '+(n.both?n.both+' question'+(n.both===1?' is':'s are')+' in both: the more recent attempt sets its box and due date.\n':'\n')
+    +(n.twin?'• '+n.twin+' duplicate question'+(n.twin===1?'':'s')+' elsewhere in Grove (e.g. ULaw rewrites) get the same record.\n':'')
+    +(n.bm?'• '+n.bm+' bookmark'+(n.bm===1?'':'s')+' added.\n':'')
+    +(n.quar?'• '+n.quar+' quarantined question'+(n.quar===1?'':'s')+' added.\n':'')
+    +(n.gone?'• '+n.gone+' question'+(n.gone===1?' is':'s are')+' not in Grove and will be skipped.\n':'');
+  if(!confirm(msg))return;
+  applyDojoImport(p);
+  toast('Imported '+n.done+' Dojo questions ('+n.wrong+' mistakes)');
+}
+async function pasteDojo(){
+  let text='';
+  try{if(navigator.clipboard&&navigator.clipboard.readText)text=await navigator.clipboard.readText()}catch(e){}
+  if(!text||!/^\s*[{`]/.test(text))text=prompt('Paste your Ninja Dojo backup (from "Copy backup" in the Dojo):')||'';
+  if(text.trim())importQuizBackup(text);
 }
 function startQuiz(ids,style){
   if(!ensureQBank()){toast('Loading question bank…');loadQBank().then(()=>startQuiz(ids,style)).catch(()=>toast('Could not load the question bank'));return}
