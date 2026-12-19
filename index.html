@@ -351,6 +351,25 @@ button,summary{touch-action:manipulation}
 .opts button.wrong{color:light-dark(#fff,#2a0f0f)}
 .editing .on{background:var(--mark)}
 .dqo button.rec{box-shadow:inset 0 0 0 1px #e8b51f}
+
+/* quiz tracker + new-only (v9) */
+#quizTracker{width:min(760px,94vw);background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-align:left;box-shadow:0 6px 24px rgba(11,36,27,.10)}
+#quizTracker .qt-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+#quizTracker h2{margin:0;font-size:20px}
+.qt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.qt-stat{border:1px solid var(--line);border-radius:12px;padding:9px 10px;min-width:0}
+.qt-stat b{display:block;font-size:19px;line-height:1.15;white-space:nowrap}
+.qt-stat span{font-size:12.5px;color:var(--soft);font-weight:700}
+.qt-bar{height:7px;background:color-mix(in srgb,var(--ink) 12%,transparent);border-radius:99px;overflow:hidden;margin-top:6px}
+.qt-bar i{display:block;height:100%;background:var(--pine2,#2e6b4f);border-radius:99px}
+.qt-stat.weak .qt-bar i{background:#b37d12}.qt-stat.wrong .qt-bar i{background:var(--bad)}
+.qt-topic{border-top:1px solid var(--line);padding:8px 0}
+.qt-topic summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline}
+.qt-topic summary b{overflow-wrap:anywhere}
+.qt-topic .qt-nums{font-size:13px;color:var(--soft);white-space:nowrap}
+.qt-topic .qt-detail{font-size:13.5px;color:var(--soft);padding:6px 0 2px;line-height:1.5}
+.qt-weaklist{margin:6px 0 0;padding-left:20px;color:var(--soft);font-size:14px;line-height:1.45}
+@media(max-width:600px){.qt-grid{grid-template-columns:repeat(2,1fr)}#quizTracker{padding:12px}.qt-topic summary{grid-template-columns:1fr}.qt-topic .qt-nums{white-space:normal}}
 </style>
 
 <body>
@@ -366,6 +385,7 @@ button,summary{touch-action:manipulation}
   <div id="setup" class="dock">
     <button class="go" id="start">Start</button>
     <p class="pill" id="poolTxt"></p>
+    <div id="quizTracker" class="hidden" aria-live="polite"></div>
     <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="pillbtn" data-open="custom">Customise</button><button class="pillbtn" data-open="bookmarks" id="openBookmarks">★ Bookmarks <span id="bmN"></span></button><button class="pillbtn" data-open="report" id="openReport">Errors <span id="toughN"></span></button></div>
   </div>
   <section id="custom" class="sheet hidden">
@@ -661,7 +681,7 @@ if(!Array.isArray(ui.q.subjects)||!ui.q.subjects.length)ui.q.subjects=['Business
 if(!Array.isArray(ui.q.providers)||!ui.q.providers.length)ui.q.providers=['QLTS','ReviseSQE','SRA','The100','BPP','ULaw'];
 ui.q.providers=[...new Set(ui.q.providers.map(p=>p==='BOO'?'BPP':p))];
 if(ui.q.providers.length===5&&!ui.q.providers.includes('ULaw'))ui.q.providers.push('ULaw');
-if(!['srs','practice','exam','revenge'].includes(ui.q.style))ui.q.style='srs';
+if(!['srs','new','practice','exam','revenge'].includes(ui.q.style))ui.q.style='srs';
 if(ui.q.count!=='inf'&&![10,20,30,50,90].includes(+ui.q.count))ui.q.count=20;
 if(ui.q.style==='exam'&&ui.q.count==='inf')ui.q.count=20;
 const ORIG={};CARDS.forEach(c=>ORIG[c.id]={t:c.t,r:c.r,m:c.m,e:c.e});
@@ -1448,6 +1468,7 @@ function quizEligible(){
 }
 function quizPool(){
   const c=ui.q,el=quizEligible();
+  if(c.style==='new')return shuffle(el.filter(q=>!qSt(q.id)));
   if(c.style==='revenge')return shuffle(el.filter(q=>qMissed(q.id)));
   if(c.style==='practice'){
     if(c.pool==='new')return shuffle(el.filter(q=>!qSt(q.id)));
@@ -1462,6 +1483,41 @@ function quizPool(){
     return[...due,...fresh,...later];
   }
   return shuffle(el); // exam
+}
+
+const qWeak=id=>{const s=qSt(id);if(!s)return false;const att=(s.r||0)+(s.w||0);return s.l===0||(+s.b||0)<=2||(att>=2&&(s.r||0)/att<0.7)};
+function quizTrackerData(){
+  const el=quizEligible(),by={};
+  const blank=()=>({all:0,done:0,remaining:0,weak:0,wrong:0,r:0,w:0});
+  const tot=blank();
+  el.forEach(q=>{const b=by[q.subject]=by[q.subject]||blank(),s=qSt(q.id);
+    [tot,b].forEach(x=>{x.all++;if(s){x.done++;x.r+=s.r||0;x.w+=s.w||0;if(qWeak(q.id))x.weak++;if(s.l===0)x.wrong++}else x.remaining++})});
+  const topics=Object.entries(by).map(([subject,v])=>{const att=v.r+v.w,acc=att?v.r/att:null;
+    // Weakness: low accuracy counts most, then weak/wrong share of done; tiny samples are damped.
+    const sample=Math.min(1,att/10),score=v.done?((acc===null?0:(1-acc)*60)+(v.weak/v.done)*25+(v.wrong/v.done)*15)*sample:0;
+    return{subject,...v,att,acc,score}}).sort((a,b)=>b.score-a.score||b.weak-a.weak||b.wrong-a.wrong||a.subject.localeCompare(b.subject));
+  return{tot,topics};
+}
+function renderQuizTracker(){
+  const el=document.getElementById('quizTracker');if(!el)return;
+  if(ui.mode!=='quiz'){el.classList.add('hidden');el.innerHTML='';return}
+  el.classList.remove('hidden');
+  if(!ensureQBank()){el.innerHTML=qBankLoadingHTML();loadQBank().then(()=>{renderQuizTracker();renderSetup()}).catch(()=>renderQuizTracker());return}
+  const {tot,topics}=quizTrackerData(),pct=n=>tot.all?Math.round(n/tot.all*100):0;
+  const stat=(cls,label,n)=>'<div class="qt-stat '+cls+'"><span>'+label+'</span><b>'+n+'/'+tot.all+'</b><div class="qt-bar"><i style="width:'+pct(n)+'%"></i></div><span>'+pct(n)+'% of all</span></div>';
+  const judged=topics.filter(t=>t.att>=5&&t.score>0),top=judged.slice(0,5);
+  const topicRow=t=>{const acc=t.acc===null?'—':Math.round(t.acc*100)+'%';
+    return '<details class="qt-topic"><summary><b>'+esc(QSHORT[t.subject]||t.subject)+'</b><span class="qt-nums">done '+t.done+'/'+t.all+' · remaining '+t.remaining+'/'+t.all+' · weak '+t.weak+'/'+t.all+' · wrong '+t.wrong+'/'+t.all+'</span></summary>'
+    +'<div class="qt-detail">Accuracy '+acc+' ('+t.r+' right, '+t.w+' wrong attempts) · weak = last wrong, Leitner box 1–2, or under 70% after 2+ attempts · wrong = last attempt wrong.'
+    +(t.att<5?' Too few attempts yet for a reliable weakness ranking.':' Weakness score '+Math.round(t.score)+'/100.')
+    +'</div></details>'};
+  el.innerHTML='<div class="qt-head"><h2>Quiz tracker</h2><span class="mini" style="white-space:normal">Current selection · Grove v9</span></div>'
+   +'<div class="qt-grid">'+stat('','Questions done',tot.done)+stat('','Questions remaining',tot.remaining)+stat('weak','Questions weak',tot.weak)+stat('wrong','Questions wrong',tot.wrong)+'</div>'
+   +'<div class="lbl" style="margin:4px 0">Topic weakness</div>'
+   +(top.length?'<ol class="qt-weaklist">'+top.map(t=>'<li><b>'+esc(QSHORT[t.subject]||t.subject)+'</b> — '+Math.round(t.acc*100)+'% accuracy, '+t.weak+' weak, '+t.wrong+' wrong last time, '+t.remaining+' remaining</li>').join('')+'</ol>'
+     :'<p class="mini" style="white-space:normal;margin:0">Not enough attempts yet — topics rank here after 5+ attempts in a topic.</p>')
+   +'<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">All topics: done / remaining / weak / wrong</summary>'
+   +(topics.length?topics.map(topicRow).join(''):'<p class="mini" style="white-space:normal">No questions in the current selection.</p>')+'</details>';
 }
 function quizStats(){
   if(!ensureQBank())return{seen:0,r:0,w:0,due:0,missed:0,bySubj:{},total:0};let seen=0,r=0,w=0,due=0,missed=0;const bySubj={};
@@ -1480,12 +1536,13 @@ function renderQuizCfg(){
   const subjAcc=Object.entries(st.bySubj).sort((a,b)=>(b[1].r+b[1].w)-(a[1].r+a[1].w)).map(([s,v])=>'<div class="txdone"><span>'+esc(QSHORT[s]||s)+'</span><b>'+v.r+'/'+(v.r+v.w)+' · '+Math.round(v.r/(v.r+v.w)*100)+'%</b></div>').join('');
   el.innerHTML=
    '<div class="lbl">Quiz style</div>'
-  +qSeg([['srs','SRS','Leitner boxes, due first'],['practice','Practice','your pick of pool'],['exam','Exam','timed, marked at the end'],['revenge','Revenge','questions you last got wrong']],c.style,'qstyle')
+  +qSeg([['srs','SRS','Leitner boxes, due first'],['new','New questions only','never attempted'],['practice','Practice','your pick of pool'],['exam','Exam','timed, marked at the end'],['revenge','Revenge','questions you last got wrong']],c.style,'qstyle')
   +'<div class="lbl">Questions</div>'
   +qSeg([[10,'10'],[20,'20'],[30,'30'],[50,'50'],[90,'90 · full paper'],['inf','∞ Infinite','until you press End']],c.count,'qcount')
   +'<div class="lbl">Paper</div>'
   +qSeg([['all','FLK1 + FLK2'],['FLK1','FLK1 only'],['FLK2','FLK2 only']],c.paper,'qpaper')
-  +(c.style==='practice'
+  +(c.style==='new'?'<p class="mini" style="white-space:normal">Only questions you have never attempted, from your picked subjects and providers. Answered questions leave the pool, including in Infinite.</p><div class="lbl">Feedback</div>'+qSeg([['each','After each question'],['end','At the end']],c.feedback,'qfb')
+    :c.style==='practice'
     ?'<div class="lbl">Pool</div>'+qSeg([['all','All'],['new','New only'],['missed','Missed last time'],['due','Due now']],c.pool,'qpool')
      +'<div class="lbl">Feedback</div>'+qSeg([['each','After each question'],['end','At the end']],c.feedback,'qfb')
     :c.style==='exam'?'<p class="mini" style="white-space:normal">Timed at 1.7 minutes per question ('+Math.round(c.count*1.7)+' minutes for '+c.count+'). No marking until you finish or time runs out. Flag and guess-mark as you go.</p>'
@@ -1557,7 +1614,7 @@ function startQuiz(ids,style){
   Q=list.map(q=>({quiz:q,c:{id:q.id,s:q.subject,c:q.mockName,t:q.id},picked:null,checked:false,guessed:false,flagged:false,recorded:false,correct:null}));
   qi=0;
   sess={n:0,good:0,gr:0,start:S.pts,again:[],quiz:true,style:st,total:Q.length,infinite:!ids&&ui.q.count==='inf',srcIds,
-    feedback:st==='exam'?'end':st==='practice'&&!ids?ui.q.feedback:'each',
+    feedback:st==='exam'?'end':(st==='practice'||st==='new')&&!ids?ui.q.feedback:'each',
     startedAt:Date.now(),deadline:st==='exam'?Date.now()+Q.length*1.7*60000:null,timer:null,finished:false,endedEarly:false};
   ui.mode='quiz';saveUi();
   setupEl.classList.add('hidden');sheets.forEach(id=>document.getElementById(id).classList.add('hidden'));
@@ -1570,7 +1627,8 @@ function startQuiz(ids,style){
 const fmtClock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 function quizRefill(){
-  let base=quizPool();if(!base.length)base=shuffle(quizEligible());
+  let base=quizPool();const strictNew=sess.style==='new'||(sess.style==='practice'&&ui.q.pool==='new');if(!base.length&&!strictNew&&sess.style!=='revenge'&&!(sess.style==='practice'&&['missed','due'].includes(ui.q.pool)))base=shuffle(quizEligible());
+  const queued=new Set(Q.map(x=>x.quiz.id));base=base.filter(q=>!queued.has(q.id));
   const recent=new Set(Q.slice(-Math.max(0,Math.min(5,base.length-1))).map(x=>x.quiz.id));
   let pool=base.filter(q=>!recent.has(q.id));
   if(!pool.length)pool=base;
@@ -1657,7 +1715,7 @@ function finishQuiz(auto){
   const bySubj={};Q.filter(x=>sess.endedEarly?x.checked:true).forEach(x=>{const b=bySubj[x.quiz.subject]=bySubj[x.quiz.subject]||{r:0,n:0};b.n++;if(x.correct)b.r++});
   S.sess++;dayStreak();persist();renderStats();updateBmBadge();
   phase='results';
-  studyEl.innerHTML='<div class="sum"><p class="lede" style="margin:0">'+(auto?'Time up. ':'')+esc(sess.style==='exam'?'Exam':sess.style==='srs'?'SRS':sess.style==='revenge'?'Revenge':'Practice')+' complete · '+mins+' min · '+sess.gr+' pts earned</p>'
+  studyEl.innerHTML='<div class="sum"><p class="lede" style="margin:0">'+(auto?'Time up. ':'')+esc(sess.style==='exam'?'Exam':sess.style==='srs'?'SRS':sess.style==='new'?'New questions only':sess.style==='revenge'?'Revenge':'Practice')+' complete · '+mins+' min · '+sess.gr+' pts earned</p>'
    +'<div class="big">'+correct+'/'+denom+'</div><p style="margin:0">'+pct+'% correct'+(unanswered&&!sess.endedEarly?' · '+unanswered+' unanswered (counted wrong, boxes untouched)':'')+(sess.endedEarly?' · ended early, '+sess.n+' answered':'')+'</p>'
    +'<div style="text-align:left;margin-top:16px">'+Object.entries(bySubj).sort((a,b)=>b[1].n-a[1].n).map(([s,v])=>'<div class="txdone"><span>'+esc(QSHORT[s]||s)+'</span><b>'+v.r+'/'+v.n+'</b></div>').join('')+'</div>'
    +'<div class="row" style="justify-content:center;margin-top:18px">'
@@ -1725,7 +1783,7 @@ document.getElementById('bookmarks').addEventListener('click',e=>{
 });
 
 /* ---------- setup ---------- */
-const MODES=[['gaps','Fill the gaps','statement with blanks'],['drill','Number drill','pick the right figure'],['time','Count the time','work out the deadline'],['tax','Tax calculations','stepped blanks, figure by figure'],['quiz','Quiz','3,095 SQE questions · SRS, practice, exam, revenge'],['tired','Tired mode','swipe true/false, trap spotter, match pairs']];
+const MODES=[['gaps','Fill the gaps','statement with blanks'],['drill','Number drill','pick the right figure'],['time','Count the time','work out the deadline'],['tax','Tax calculations','stepped blanks, figure by figure'],['quiz','Quiz','3,095 SQE questions · SRS, new only, practice, exam, revenge'],['tired','Tired mode','swipe true/false, trap spotter, match pairs']];
 const FILTERS=[['all','All cards'],['tough','My error cards'],['high','Often tested'],['niche','Niche points'],['compare','Look-alike rules'],['bm','Bookmarked'],['trb','Trouble blanks'],['due','Due and new only']];
 function secKey(c){return c.s+'||'+c.c}
 const SECS=[];CARDS.forEach(c=>{const k=secKey(c);if(!SECS.includes(k))SECS.push(k)});
@@ -1752,6 +1810,7 @@ function renderSetup(){
   document.getElementById('quizCfg').classList.toggle('hidden',!isQuiz);
   document.getElementById('cardCfg').classList.toggle('hidden',isQuiz||ui.mode==='tired');
   if(isQuiz)renderQuizCfg();
+  renderQuizTracker();
   updateBmBadge();
   const open=new Set([...document.querySelectorAll('details.subj[open]')].map(d=>d.dataset.s));
   document.getElementById('subjects').innerHTML=SUBJ.map((s,si)=>{const gh=(si===0||SUBJ[si-1].g!==s.g)?'<div class="lbl flkh">FLK'+s.g+'</div>':'';
@@ -1769,7 +1828,7 @@ function renderSetup(){
   const all=ui.sel.size===SECS.length&&ui.filter==='all';document.getElementById('poolTxt').textContent=!ui.sel.size?'Pick at least one section under Customise.':(all?'All '+p.length+' cards, due ones first':p.length+' cards in your selection')+' · '+(ui.mode==='drill'?'Number drill':'Fill the gaps');if(ui.mode==='tax')document.getElementById('poolTxt').textContent=p.length+' calculation types (income tax, CGT, SDLT, IHT, corporation tax, VAT) with randomised figures · Tax calculations';else if(ui.mode==='time')document.getElementById('poolTxt').textContent=ui.sel.size?p.length+' deadline types from your picked subjects (BLP and DR) · Count the time':'Count the time: all '+p.length+' BLP and DR deadline types';else if(ui.mode==='tired')document.getElementById('poolTxt').textContent='Tired mode · low-effort swipe, trap spotter and matching pairs';
   if(ui.mode==='quiz'&&!QB)loadQBank().then(()=>renderSetup()).catch(()=>{});
   if(ui.mode==='quiz'){const want=ui.q.count==='inf'?'∞':Math.min(ui.q.count,p.length);
-    document.getElementById('poolTxt').textContent=p.length?want+' questions · Quiz · '+({srs:'SRS, due first',practice:'Practice',exam:'Exam, '+Math.round(want*1.7)+' minutes',revenge:'Revenge'}[ui.q.style])+' · '+p.length+' in your selection':'No quiz questions match those picks under Customise.';}
+    document.getElementById('poolTxt').textContent=p.length?want+' questions · Quiz · '+({srs:'SRS, due first',new:'New questions only',practice:'Practice',exam:'Exam, '+Math.round(want*1.7)+' minutes',revenge:'Revenge'}[ui.q.style])+' · '+p.length+' in your selection':(ui.q.style==='new'?'No new questions left in your selection — widen subjects/providers under Customise.':'No quiz questions match those picks under Customise.');}
   document.getElementById('start').disabled=!p.length;
 }
 document.getElementById('subjects').onclick=e=>{
