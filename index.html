@@ -1519,6 +1519,7 @@ function renderQuizTracker(){
   if(ui.mode!=='quiz'){el.classList.add('hidden');el.innerHTML='';return}
   el.classList.remove('hidden');
   if(!ensureQBank()){el.innerHTML=qBankLoadingHTML();loadQBank().then(()=>{renderQuizTracker();renderSetup()}).catch(()=>renderQuizTracker());return}
+  const openQt=[...el.querySelectorAll('details')].map(d=>d.open);
   const {tot,topics}=quizTrackerData(),pct=n=>tot.all?Math.round(n/tot.all*100):0;
   const stat=(cls,label,n)=>'<div class="qt-stat '+cls+'"><span>'+label+'</span><b>'+n+'/'+tot.all+'</b></div>';
   const judged=topics.filter(t=>t.att>=5&&t.score>0),top=judged.slice(0,5);
@@ -1534,6 +1535,7 @@ function renderQuizTracker(){
      :'<p class="mini" style="white-space:normal;margin:0">Not enough attempts yet — topics rank here after 5+ attempts in a topic.</p>')
    +'<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">All topics: done / remaining / weak / wrong</summary>'
    +(topics.length?topics.map(topicRow).join(''):'<p class="mini" style="white-space:normal">No questions in the current selection.</p>')+'</details>';
+  el.querySelectorAll('details').forEach((d,i)=>{if(openQt[i])d.open=true});
 }
 function quizStats(){
   if(!ensureQBank())return{seen:0,r:0,w:0,due:0,missed:0,bySubj:{},total:0};let seen=0,r=0,w=0,due=0,missed=0;const bySubj={};
@@ -1544,6 +1546,7 @@ function quizStats(){
 function qSeg(arr,val,attr){return '<div class="seg" style="margin-bottom:8px">'+arr.map(a=>'<button data-'+attr+'="'+a[0]+'" aria-pressed="'+(String(val)===String(a[0]))+'">'+esc(a[1])+(a[2]?'<small>'+esc(a[2])+'</small>':'')+'</button>').join('')+'</div>'}
 function renderQuizCfg(){
   const el=document.getElementById('quizCfg');if(!el)return;if(!ensureQBank()){el.innerHTML=qBankLoadingHTML();loadQBank().then(()=>renderQuizCfg()).catch(()=>renderQuizCfg());return}const c=ui.q,st=quizStats();
+  const openDisc=[...el.querySelectorAll('details.disc')].map(d=>d.open);   // rebuilding must not close Subjects/Providers under the user's tap
   const subjCount=s=>QB.filter(q=>q.subject===s&&!isQuar(q.id)).length;
   const provCount=p=>QB.filter(q=>q.provider===p&&!isQuar(q.id)).length;
   const chip=(attr,v,label,n,on)=>'<button class="chip" data-'+attr+'="'+esc(v)+'" aria-pressed="'+on+'" title="'+esc(v)+'"><span>'+esc(label)+'</span><span class="due">'+n+' Qs</span></button>';
@@ -1571,13 +1574,14 @@ function renderQuizCfg(){
   +'<p class="mini" style="white-space:normal">Professional Conduct questions sit in both papers; the Paper pick above narrows them.</p></details>'
   +'<details class="disc"><summary>Providers: '+c.providers.length+' of '+QPROVS.length+' selected</summary><div class="row" style="justify-content:flex-end"><button class="ghost" data-qallprov="1">All providers</button></div><div class="chips">'+QPROVS.map(p=>chip('qprov',p,p,provCount(p),c.providers.includes(p))).join('')+'</div></details>'
   +'<div class="row" style="margin-top:12px"><button class="tog" data-qbmonly="1" aria-pressed="'+!!c.bmOnly+'">★ Bookmarked only ('+Object.keys(S.qbm||{}).length+')</button></div>'
-  +'<details class="disc"><summary>Backup &amp; settings · Grove v10</summary><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, reported-question list) also syncs with your Grove progress. Download a backup, or restore one (a Grove restore replaces your quiz progress).</p>'
+  +'<details class="disc"><summary>Backup &amp; settings · Grove v11</summary><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, reported-question list) also syncs with your Grove progress. Download a backup, or restore one (a Grove restore replaces your quiz progress).</p>'
   +'<div class="row"><button class="ghost" data-qexp="1">Download quiz backup</button><button class="ghost" data-qimp="1">Restore backup</button><input type="file" id="qfile" accept="application/json,.json" hidden></div>'
   +'<p class="mini" style="white-space:normal;margin:12px 0 8px">From SQE1 Ninja Dojo: in the Dojo, use Download backup or Copy backup, then bring it here. It merges with your Grove progress.</p>'
   +'<div class="row"><button class="ghost" data-qimp="1">Import Dojo file</button><button class="ghost" data-qdojopaste="1">Paste Dojo backup</button></div>'
   +(S.dojoImport?'<p class="mini" style="white-space:normal;margin:6px 0 0">Last Dojo import: '+esc(new Date(S.dojoImport.at).toLocaleDateString())+', '+S.dojoImport.done+' questions.</p>':'')+'</details>'
   +(quarIds.length?'<div class="sec"><div class="lbl">Reported questions ('+quarIds.length+')</div><p class="mini" style="white-space:normal;margin:0 0 8px">Reported questions stay out of every quiz until you restore them.</p><ul class="bml">'
     +quarIds.map(id=>{const q=QBYID[id],x=S.qquar[id];return '<li><div class="t">'+esc(QSHORT[q.subject]||q.subject)+' · '+esc(q.mockName)+' Q'+q.n+'</div><div class="mini" style="white-space:normal">'+esc(q.stem.split(/\n{2,}/).slice(-1)[0].slice(0,160))+'</div>'+(x&&x.reason?'<div class="mini" style="white-space:normal">Reported: '+esc(x.reason)+(x.note?' — '+esc(x.note):'')+'</div>':'')+'<div class="row" style="margin-top:6px"><button class="ghost" data-qrestore="'+esc(id)+'">Restore</button></div></li>'}).join('')+'</ul></div>':'');
+  el.querySelectorAll('details.disc').forEach((d,i)=>{if(openDisc[i])d.open=true});
 }
 document.getElementById('quizCfg').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const c=ui.q,d=b.dataset;
@@ -1617,7 +1621,9 @@ function importQuizBackup(text){
   const srcQz=x.qz||x.q,srcBm=x.qbm||x.bm,srcQuar=x.qquar||x.quar;
   if(!srcQz&&!srcBm&&!srcQuar){toast('No quiz progress found in that file');return}
   if(!confirm('Restore this backup? It replaces your current quiz boxes, quiz bookmarks and reported-question list. Card progress is untouched.'))return;
-  if(srcQz){S.qz={};Object.entries(srcQz).forEach(([id,s])=>{if(QBYID[id]&&s&&typeof s==='object')S.qz[id]={b:+s.b||0,r:+s.r||0,w:+s.w||0,d:+s.d||0,t:+s.t||0,l:s.l?1:0}})}
+  if(srcQz){S.qz={};Object.entries(srcQz).forEach(([id,s])=>{if(!QBYID[id]||!s||typeof s!=='object')return;const r=+s.r||0,w=+s.w||0;if(!r&&!w)return;   // never attempted: not done/wrong, stays in the new pool
+    let l=s.l;if(l!==0&&l!==1)l=(+s.b===1&&w>0)?0:1;   // older saves with no "last answer", as in dojoRec
+    S.qz[id]={b:+s.b||0,r,w,d:+s.d||0,t:+s.t||0,l}})}
   if(srcBm){S.qbm={};Object.keys(srcBm).forEach(id=>{if(QBYID[id]&&srcBm[id])S.qbm[id]=1})}
   if(srcQuar){S.qquar={};Object.entries(srcQuar).forEach(([id,v])=>{if(QBYID[id]&&v)S.qquar[id]=typeof v==='object'?v:1})}
   persist();updateBmBadge();renderSetup();toast('Quiz backup restored');
@@ -1706,12 +1712,21 @@ function startQuiz(ids,style){
 const fmtClock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 function quizRefill(){
-  let base=quizPool();const strictNew=sess.style==='new'||(sess.style==='practice'&&ui.q.pool==='new');if(!base.length&&!strictNew&&!['prevwrong','notyet'].includes(sess.style)&&!(sess.style==='practice'&&['missed','due'].includes(ui.q.pool)))base=shuffle(quizEligible());
-  const queued=new Set(Q.map(x=>x.quiz.id));base=base.filter(q=>!queued.has(q.id));
-  const recent=new Set(Q.slice(-Math.max(0,Math.min(5,base.length-1))).map(x=>x.quiz.id));
-  let pool=base.filter(q=>!recent.has(q.id));
-  if(!pool.length)pool=base;
-  if(!pool.length&&Q.length)pool=[Q[Q.length-1].quiz];
+  // Infinite refill: queue pool questions not yet seen this session first. When none are
+  // left, New-only finishes (answered questions leave that pool for good) and a pool that
+  // has emptied (e.g. every Not-yet-corrected question now corrected) finishes too.
+  // Otherwise cycle the pool again, avoiding the most recent few where possible, instead
+  // of repeating the last question for ever.
+  let base=quizPool();const newOnly=sess.style==='new'||(sess.style==='practice'&&ui.q.pool==='new');
+  if(!base.length&&!newOnly&&!['prevwrong','notyet'].includes(sess.style)&&!(sess.style==='practice'&&['missed','due'].includes(ui.q.pool)))base=shuffle(quizEligible());
+  const queued=new Set(Q.map(x=>x.quiz.id));
+  let pool=base.filter(q=>!queued.has(q.id));
+  if(!pool.length){
+    if(newOnly||!base.length)return false;
+    const recent=new Set(Q.slice(-Math.min(5,Math.max(0,base.length-1))).map(x=>x.quiz.id));
+    pool=base.filter(q=>!recent.has(q.id));
+    if(!pool.length)pool=base;
+  }
   pool.forEach(q=>Q.push({quiz:q,c:{id:q.id,s:q.subject,c:q.mockName,t:q.id},picked:null,checked:false,guessed:false,flagged:false,recorded:false,correct:null}));
   sess.total=Q.length;
   return pool.length>0;
