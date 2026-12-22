@@ -1513,26 +1513,32 @@ function quizPool(){
 const qWeak=id=>{const s=qSt(id);if(!s)return false;const att=(s.r||0)+(s.w||0);return s.l===0||(+s.b||0)<=2||(att>=2&&(s.r||0)/att<0.7)};
 const QDEAD={FLK1:'2027-01-11',FLK2:'2027-01-22'};
 const qDayKey=(t)=>{const d=new Date(t||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function ensureQDaily(){if(S.qdaily)return S.qdaily;S.qdaily={};
+function ensureQDaily(){if(!S.qdaily){S.qdaily={};
  // Seed from last-attempt timestamps already stored (a floor: earlier attempts that day aren't recorded).
- if(S.qz&&typeof QB!=='undefined')QB.forEach(q=>{const st=S.qz[q.id];if(st&&st.t){const k=qDayKey(st.t);S.qdaily[k]=S.qdaily[k]||{FLK1:0,FLK2:0};S.qdaily[k][q.paper]=(S.qdaily[k][q.paper]||0)+1}});
+ // nFLK1/nFLK2 = first-ever attempts that day (pace counts new questions only); seeded as the same floor.
+ if(S.qz&&typeof QB!=='undefined')QB.forEach(q=>{const st=S.qz[q.id];if(st&&st.t){const k=qDayKey(st.t),e=S.qdaily[k]=S.qdaily[k]||{FLK1:0,FLK2:0,nFLK1:0,nFLK2:0};e[q.paper]=(e[q.paper]||0)+1;e['n'+q.paper]=(e['n'+q.paper]||0)+1}})}
+ // v13 saves have attempts but no new-counts: approximate today's new as today's attempts (upper bound, migration day only).
+ const t=qDayKey(),e=S.qdaily[t];if(e){if(e.nFLK1==null)e.nFLK1=e.FLK1||0;if(e.nFLK2==null)e.nFLK2=e.FLK2||0}
  return S.qdaily}
 function dailyTrackerHTML(){
  ensureQDaily();const today=qDayKey(),now=new Date();now.setHours(0,0,0,0);
  const card=paper=>{const qs=QB.filter(q=>q.paper===paper&&!isQuar(q.id));
   const done=qs.filter(q=>qSt(q.id)).length,rem=qs.length-done;
   const dl=new Date(QDEAD[paper]+'T00:00:00'),days=Math.max(0,Math.round((dl-now)/864e5)+1);
-  const need=rem===0?0:(days?Math.ceil(rem/days):rem);
   const todayN=(S.qdaily[today]&&S.qdaily[today][paper])||0;
-  const on=rem===0||todayN>=need;
+  const newN=(S.qdaily[today]&&S.qdaily[today]['n'+paper])||0;
+  // Pace is about clearing never-attempted questions: repeats don't count, and today's
+  // new questions are added back so the target doesn't shrink as you work (no double-count).
+  const need=rem===0?0:(days?Math.ceil((rem+newN)/days):rem+newN);
+  const on=rem===0||newN>=need;
   const hist=[];for(let i=6;i>=0;i--){const d=new Date(now-i*864e5),k=qDayKey(d);hist.push((S.qdaily[k]&&S.qdaily[k][paper])||0)}
-  const mx=Math.max(1,...hist,need);
+  const mx=Math.max(1,...hist); // scale to history, not need, or bars are invisible when need is large
   let streak=0;for(let i=(todayN?0:1);i<365;i++){const k=qDayKey(now-i*864e5);if(S.qdaily[k]&&S.qdaily[k][paper])streak++;else break}
   const dlTxt=dl.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   return '<div class="qt-day '+(on?'on':'behind')+'"><h3>'+paper+' · deadline '+dlTxt+'</h3>'
-   +'<div><span class="big">'+todayN+'</span> done today · need <b>'+need+'/day</b></div>'
-   +'<div class="mini" style="white-space:normal">'+done+'/'+qs.length+' questions done · '+rem+' remaining · '+days+' day'+(days===1?'':'s')+' left (incl. today) · streak '+streak+' day'+(streak===1?'':'s')+'</div>'
-   +'<div class="mini" style="white-space:normal;font-weight:800">'+(rem===0?'✅ Finished':on?'✅ On track today':'⚠️ Behind — '+(need-todayN)+' more today to hit pace')+'</div>'
+   +'<div><span class="big">'+todayN+'</span> done today ('+newN+' new) · need <b>'+need+' new/day</b></div>'
+   +'<div class="mini" style="white-space:normal">'+done+'/'+qs.length+' questions done · '+rem+' remaining · '+days+' day'+(days===1?'':'s')+' left (incl. today &amp; deadline day) · streak '+streak+' day'+(streak===1?'':'s')+'</div>'
+   +'<div class="mini" style="white-space:normal;font-weight:800">'+(rem===0?'✅ Finished':on?'✅ On track today':'⚠️ Behind — '+(need-newN)+' more new today to hit pace')+'</div>'
    +'<div class="qt-hist" title="Last 7 days: '+hist.join(', ')+'">'+hist.map(n=>'<i style="height:'+Math.max(6,Math.round(n/mx*100))+'%" title="'+n+'"></i>').join('')+'</div>'
    +'<div class="mini">Last 7 days: '+hist.join(' · ')+'</div></div>'};
  return '<div class="lbl" style="margin:8px 0 0">Daily questions</div><div class="qt-daily">'+card('FLK1')+card('FLK2')+'</div>'}
@@ -1641,7 +1647,7 @@ document.getElementById('quizCfg').addEventListener('change',e=>{
   const r=new FileReader();r.onload=()=>importQuizBackup(r.result);r.onerror=()=>toast('Could not read that file');r.readAsText(f);
 });
 async function exportQuizBackup(){
-  const data=JSON.stringify({groveQuiz:1,exported:new Date().toISOString(),qz:S.qz||{},qbm:S.qbm||{},qquar:S.qquar||{}});
+  const data=JSON.stringify({groveQuiz:1,exported:new Date().toISOString(),qz:S.qz||{},qbm:S.qbm||{},qquar:S.qquar||{},qdaily:S.qdaily||{},qflag:S.qflag||{}});
   const filename='grove-quiz-backup-'+new Date().toISOString().slice(0,10)+'.json';
   try{const dl=await claude.use('downloads');if(dl){await dl.save({filename,data:new TextEncoder().encode(data).buffer});toast('Quiz backup downloaded');return}}catch(e){if(e&&e.code==='declined'){toast('Download cancelled');return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
@@ -1660,6 +1666,10 @@ function importQuizBackup(text){
     S.qz[id]={b:+s.b||0,r,w,d:+s.d||0,t:+s.t||0,l}})}
   if(srcBm){S.qbm={};Object.keys(srcBm).forEach(id=>{if(QBYID[id]&&srcBm[id])S.qbm[id]=1})}
   if(srcQuar){S.qquar={};Object.entries(srcQuar).forEach(([id,v])=>{if(QBYID[id]&&v)S.qquar[id]=typeof v==='object'?v:1})}
+  // Daily counts/flags belong to the restored progress: take the backup's, or drop stale
+  // ones so they reseed from the restored last-attempt timestamps instead of lying.
+  if(x.qdaily&&typeof x.qdaily==='object')S.qdaily=x.qdaily;else delete S.qdaily;
+  if(x.qflag&&typeof x.qflag==='object')S.qflag=x.qflag;else delete S.qflag;
   persist();updateBmBadge();renderSetup();toast('Quiz backup restored');
 }
 /* ---------- import from SQE1 Ninja Dojo: merges into your Grove progress, never replaces it ---------- */
@@ -1730,7 +1740,7 @@ function startQuiz(ids,style){
   else list=ui.q.count==='inf'?quizPool():quizPool().slice(0,ui.q.count);
   if(!list.length){toast('No questions match those picks');return}
   const st=style||ui.q.style;
-  Q=list.map(q=>({quiz:q,c:{id:q.id,s:q.subject,c:q.mockName,t:q.id},picked:null,checked:false,guessed:false,flagged:false,recorded:false,correct:null}));
+  Q=list.map(q=>({quiz:q,c:{id:q.id,s:q.subject,c:q.mockName,t:q.id},picked:null,checked:false,guessed:false,flagged:!!(S.qflag&&S.qflag[q.id]),recorded:false,correct:null}));
   qi=0;
   sess={n:0,good:0,gr:0,start:S.pts,again:[],quiz:true,style:st,total:Q.length,infinite:!ids&&ui.q.count==='inf',srcIds,
     feedback:st==='exam'?'end':(st==='practice'||st==='new')&&!ids?ui.q.feedback:'each',
@@ -1761,7 +1771,7 @@ function quizRefill(){
     pool=base.filter(q=>!recent.has(q.id));
     if(!pool.length)pool=base;
   }
-  pool.forEach(q=>Q.push({quiz:q,c:{id:q.id,s:q.subject,c:q.mockName,t:q.id},picked:null,checked:false,guessed:false,flagged:false,recorded:false,correct:null}));
+  pool.forEach(q=>Q.push({quiz:q,c:{id:q.id,s:q.subject,c:q.mockName,t:q.id},picked:null,checked:false,guessed:false,flagged:!!(S.qflag&&S.qflag[q.id]),recorded:false,correct:null}));
   sess.total=Q.length;
   return pool.length>0;
 }
@@ -1814,7 +1824,7 @@ function recordQuiz(item){
   if(item.recorded||!item.picked)return item.correct;
   const q=item.quiz,correct=item.picked===q.correct,now=Date.now();
   const sod=new Date(now);sod.setHours(0,0,0,0);
-  S.qz=S.qz||{};const s=S.qz[q.id]||{b:0,r:0,w:0,d:0,t:0,l:0};item.prevB=s.b;ensureQDaily();const dk=qDayKey(now);S.qdaily[dk]=S.qdaily[dk]||{FLK1:0,FLK2:0};S.qdaily[dk][q.paper]=(S.qdaily[dk][q.paper]||0)+1;
+  S.qz=S.qz||{};const isNewQ=!S.qz[q.id];const s=S.qz[q.id]||{b:0,r:0,w:0,d:0,t:0,l:0};item.prevB=s.b;ensureQDaily();const dk=qDayKey(now);const de=S.qdaily[dk]=S.qdaily[dk]||{FLK1:0,FLK2:0,nFLK1:0,nFLK2:0};if(de['n'+q.paper]==null)de['n'+q.paper]=de[q.paper]||0;de[q.paper]=(de[q.paper]||0)+1;if(isNewQ)de['n'+q.paper]++;
   let b,days;
   if(!correct){s.w++;b=1;days=0;item.sched='Back to box 1: due for review straight away.'}
   else{s.r++;
@@ -1827,6 +1837,7 @@ function recordQuiz(item){
 }
 function toggleQuizFlag(item){
  item.flagged=!item.flagged;
+ S.qflag=S.qflag||{};if(item.flagged)S.qflag[item.quiz.id]=1;else delete S.qflag[item.quiz.id];persist();
  if(item.checked&&item.recorded&&item.correct){
   const s=S.qz&&S.qz[item.quiz.id];
   if(s){const prevB=item.prevB==null?s.b:item.prevB,sod=new Date();sod.setHours(0,0,0,0);let b,days;
