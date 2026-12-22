@@ -386,6 +386,15 @@ details.disc{border-top:1px solid var(--line);padding:8px 0}details.disc>summary
 .qopt b{flex:none;min-width:1.4em}
 .linkb{background:none;border:0;text-decoration:underline;color:var(--soft);min-height:36px}
 @media(max-width:600px){#homeModes{grid-template-columns:repeat(2,1fr)}.qt-grid{grid-template-columns:repeat(2,1fr)}}
+.qflagbtn[aria-pressed=true]{background:#c2410c!important;border-color:#c2410c!important;color:#fff!important;box-shadow:inset 0 0 0 2px #fff8,0 2px 10px #c2410c55}
+:root[data-theme=dark] .qflagbtn[aria-pressed=true]{background:#f97316!important;border-color:#fdba74!important;color:#2a1200!important}
+.qt-daily{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.qt-day{border:2px solid var(--line);border-radius:12px;padding:10px}
+.qt-day.on{border-color:var(--ok,#2f7d4a)} .qt-day.behind{border-color:#c2410c}
+.qt-day h3{margin:0 0 4px;font-size:16px}.qt-day .big{font-size:24px;font-weight:900}
+.qt-hist{display:flex;gap:3px;align-items:flex-end;height:34px;margin-top:8px}
+.qt-hist i{flex:1;background:var(--pine2,#2e6b4f);border-radius:3px 3px 0 0;min-height:2px}
+@media(max-width:600px){.qt-daily{grid-template-columns:1fr}}
 </style>
 
 <body>
@@ -1502,6 +1511,31 @@ function quizPool(){
 }
 
 const qWeak=id=>{const s=qSt(id);if(!s)return false;const att=(s.r||0)+(s.w||0);return s.l===0||(+s.b||0)<=2||(att>=2&&(s.r||0)/att<0.7)};
+const QDEAD={FLK1:'2027-01-11',FLK2:'2027-01-22'};
+const qDayKey=(t)=>{const d=new Date(t||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function ensureQDaily(){if(S.qdaily)return S.qdaily;S.qdaily={};
+ // Seed from last-attempt timestamps already stored (a floor: earlier attempts that day aren't recorded).
+ if(S.qz&&typeof QB!=='undefined')QB.forEach(q=>{const st=S.qz[q.id];if(st&&st.t){const k=qDayKey(st.t);S.qdaily[k]=S.qdaily[k]||{FLK1:0,FLK2:0};S.qdaily[k][q.paper]=(S.qdaily[k][q.paper]||0)+1}});
+ return S.qdaily}
+function dailyTrackerHTML(){
+ ensureQDaily();const today=qDayKey(),now=new Date();now.setHours(0,0,0,0);
+ const card=paper=>{const qs=QB.filter(q=>q.paper===paper&&!isQuar(q.id));
+  const done=qs.filter(q=>qSt(q.id)).length,rem=qs.length-done;
+  const dl=new Date(QDEAD[paper]+'T00:00:00'),days=Math.max(0,Math.round((dl-now)/864e5)+1);
+  const need=rem===0?0:(days?Math.ceil(rem/days):rem);
+  const todayN=(S.qdaily[today]&&S.qdaily[today][paper])||0;
+  const on=rem===0||todayN>=need;
+  const hist=[];for(let i=6;i>=0;i--){const d=new Date(now-i*864e5),k=qDayKey(d);hist.push((S.qdaily[k]&&S.qdaily[k][paper])||0)}
+  const mx=Math.max(1,...hist,need);
+  let streak=0;for(let i=(todayN?0:1);i<365;i++){const k=qDayKey(now-i*864e5);if(S.qdaily[k]&&S.qdaily[k][paper])streak++;else break}
+  const dlTxt=dl.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  return '<div class="qt-day '+(on?'on':'behind')+'"><h3>'+paper+' · deadline '+dlTxt+'</h3>'
+   +'<div><span class="big">'+todayN+'</span> done today · need <b>'+need+'/day</b></div>'
+   +'<div class="mini" style="white-space:normal">'+done+'/'+qs.length+' questions done · '+rem+' remaining · '+days+' day'+(days===1?'':'s')+' left (incl. today) · streak '+streak+' day'+(streak===1?'':'s')+'</div>'
+   +'<div class="mini" style="white-space:normal;font-weight:800">'+(rem===0?'✅ Finished':on?'✅ On track today':'⚠️ Behind — '+(need-todayN)+' more today to hit pace')+'</div>'
+   +'<div class="qt-hist" title="Last 7 days: '+hist.join(', ')+'">'+hist.map(n=>'<i style="height:'+Math.max(6,Math.round(n/mx*100))+'%" title="'+n+'"></i>').join('')+'</div>'
+   +'<div class="mini">Last 7 days: '+hist.join(' · ')+'</div></div>'};
+ return '<div class="lbl" style="margin:8px 0 0">Daily questions</div><div class="qt-daily">'+card('FLK1')+card('FLK2')+'</div>'}
 function quizTrackerData(){
   const el=quizEligible(),by={};
   const blank=()=>({all:0,done:0,remaining:0,weak:0,wrong:0,r:0,w:0});
@@ -1530,7 +1564,7 @@ function renderQuizTracker(){
     +'</div></details>'};
   el.innerHTML='<div class="qt-head"><h2>Quiz tracker</h2><span class="mini" style="white-space:normal">Current selection</span></div><div class="qt-bar" aria-hidden="true"><i style="width:'+pct(tot.done)+'%" title="done"></i></div>'
    +'<div class="qt-grid">'+stat('','Done',tot.done)+stat('','Remaining',tot.remaining)+stat('weak','Weak',tot.weak)+stat('wrong','Wrong last time',tot.wrong)+'</div>'
-   +'<div class="lbl" style="margin:4px 0">Topic weakness</div>'
+   +dailyTrackerHTML()+'<div class="lbl" style="margin:4px 0">Topic weakness</div>'
    +(top.length?'<ol class="qt-weaklist">'+top.map(t=>'<li><b>'+esc(QSHORT[t.subject]||t.subject)+'</b> — '+Math.round(t.acc*100)+'% accuracy, '+t.weak+' weak, '+t.wrong+' wrong last time, '+t.remaining+' remaining</li>').join('')+'</ol>'
      :'<p class="mini" style="white-space:normal;margin:0">Not enough attempts yet — topics rank here after 5+ attempts in a topic.</p>')
    +'<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">All topics: done / remaining / weak / wrong</summary>'
@@ -1574,7 +1608,7 @@ function renderQuizCfg(){
   +'<p class="mini" style="white-space:normal">Professional Conduct questions sit in both papers; the Paper pick above narrows them.</p></details>'
   +'<details class="disc"><summary>Providers: '+c.providers.length+' of '+QPROVS.length+' selected</summary><div class="row" style="justify-content:flex-end"><button class="ghost" data-qallprov="1">All providers</button></div><div class="chips">'+QPROVS.map(p=>chip('qprov',p,p,provCount(p),c.providers.includes(p))).join('')+'</div></details>'
   +'<div class="row" style="margin-top:12px"><button class="tog" data-qbmonly="1" aria-pressed="'+!!c.bmOnly+'">★ Bookmarked only ('+Object.keys(S.qbm||{}).length+')</button></div>'
-  +'<details class="disc"><summary>Backup &amp; settings · Grove v12</summary><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, reported-question list) also syncs with your Grove progress. Download a backup, or restore one (a Grove restore replaces your quiz progress).</p>'
+  +'<details class="disc"><summary>Backup &amp; settings · Grove v13</summary><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, reported-question list) also syncs with your Grove progress. Download a backup, or restore one (a Grove restore replaces your quiz progress).</p>'
   +'<div class="row"><button class="ghost" data-qexp="1">Download quiz backup</button><button class="ghost" data-qimp="1">Restore backup</button><input type="file" id="qfile" accept="application/json,.json" hidden></div>'
   +'<p class="mini" style="white-space:normal;margin:12px 0 8px">From SQE1 Ninja Dojo: in the Dojo, use Download backup or Copy backup, then bring it here. It merges with your Grove progress.</p>'
   +'<div class="row"><button class="ghost" data-qimp="1">Import Dojo file</button><button class="ghost" data-qdojopaste="1">Paste Dojo backup</button></div>'
@@ -1758,7 +1792,7 @@ function quizShow(){
    +'<div class="qopts">'+opts+'</div>'
    +'<div class="row" style="margin-top:12px">'
    +'<button class="tog" data-act="qguess" aria-pressed="'+item.guessed+'"'+(item.checked?' disabled':'')+'>I guessed this one</button>'
-   +'<button class="tog" data-act="qflag" aria-pressed="'+item.flagged+'"'+(item.checked?' disabled':'')+'>⚑ Flag for review</button>'
+   +'<button class="tog qflagbtn" data-act="qflag" aria-pressed="'+item.flagged+'">'+(item.flagged?'⚑ Flagged for review':'⚑ Flag for review')+'</button>'
    +'<button class="linkb" data-act="qreport">Report</button></div>';
   if(item.checked){
     const s=qSt(q.id);
@@ -1780,7 +1814,7 @@ function recordQuiz(item){
   if(item.recorded||!item.picked)return item.correct;
   const q=item.quiz,correct=item.picked===q.correct,now=Date.now();
   const sod=new Date(now);sod.setHours(0,0,0,0);
-  S.qz=S.qz||{};const s=S.qz[q.id]||{b:0,r:0,w:0,d:0,t:0,l:0};
+  S.qz=S.qz||{};const s=S.qz[q.id]||{b:0,r:0,w:0,d:0,t:0,l:0};item.prevB=s.b;ensureQDaily();const dk=qDayKey(now);S.qdaily[dk]=S.qdaily[dk]||{FLK1:0,FLK2:0};S.qdaily[dk][q.paper]=(S.qdaily[dk][q.paper]||0)+1;
   let b,days;
   if(!correct){s.w++;b=1;days=0;item.sched='Back to box 1: due for review straight away.'}
   else{s.r++;
@@ -1790,6 +1824,16 @@ function recordQuiz(item){
   item.correct=correct;item.recorded=true;
   sess.n++;if(correct)sess.good++;award(item.c,correct?2:1,correct?2:0);
   return correct;
+}
+function toggleQuizFlag(item){
+ item.flagged=!item.flagged;
+ if(item.checked&&item.recorded&&item.correct){
+  const s=S.qz&&S.qz[item.quiz.id];
+  if(s){const prevB=item.prevB==null?s.b:item.prevB,sod=new Date();sod.setHours(0,0,0,0);let b,days;
+   if(item.guessed||item.flagged){b=Math.max(1,prevB);days=0;item.sched='Kept in box '+b+': due again today, because you '+(item.guessed?'guessed':'flagged')+' it.'}
+   else{b=Math.min(5,Math.max(1,prevB)+1);days=QINT[b];item.sched='Now in box '+b+': next review in '+days+' day'+(days===1?'':'s')+'.'}
+   s.b=b;s.d=sod.getTime()+days*864e5;persist()}}
+ toast(item.flagged?'⚑ Flagged for review — due again today':'Flag removed');
 }
 function quizCheck(){
   const item=Q[qi];if(!item||item.checked)return;
@@ -2136,7 +2180,7 @@ studyEl.onclick=e=>{
     if(a==='qbm'){toggleQBm(item.quiz.id);quizShow();return}
     if(a==='qbmres'){toggleQBm(qb.dataset.id);qb.textContent=isQBm(qb.dataset.id)?'★ Bookmarked':'☆ Bookmark';return}
     if(a==='qguess'){item.guessed=!item.guessed;quizShow();return}
-    if(a==='qflag'){item.flagged=!item.flagged;quizShow();return}
+    if(a==='qflag'){toggleQuizFlag(item);quizShow();return}
     if(a==='qreport'){reportQuizQuestion(item);return}
     if(a==='qshare'){shareQuestion(QBYID[qb.dataset.id]||(item&&item.quiz));return}
     if(a==='qretrywrong'){const ids=Q.filter(x=>!x.correct&&(sess.endedEarly?x.checked:true)).map(x=>x.quiz.id);startQuiz(ids,'notyet');return}
