@@ -1574,7 +1574,7 @@ function renderQuizCfg(){
   +'<p class="mini" style="white-space:normal">Professional Conduct questions sit in both papers; the Paper pick above narrows them.</p></details>'
   +'<details class="disc"><summary>Providers: '+c.providers.length+' of '+QPROVS.length+' selected</summary><div class="row" style="justify-content:flex-end"><button class="ghost" data-qallprov="1">All providers</button></div><div class="chips">'+QPROVS.map(p=>chip('qprov',p,p,provCount(p),c.providers.includes(p))).join('')+'</div></details>'
   +'<div class="row" style="margin-top:12px"><button class="tog" data-qbmonly="1" aria-pressed="'+!!c.bmOnly+'">★ Bookmarked only ('+Object.keys(S.qbm||{}).length+')</button></div>'
-  +'<details class="disc"><summary>Backup &amp; settings · Grove v11</summary><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, reported-question list) also syncs with your Grove progress. Download a backup, or restore one (a Grove restore replaces your quiz progress).</p>'
+  +'<details class="disc"><summary>Backup &amp; settings · Grove v12</summary><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, reported-question list) also syncs with your Grove progress. Download a backup, or restore one (a Grove restore replaces your quiz progress).</p>'
   +'<div class="row"><button class="ghost" data-qexp="1">Download quiz backup</button><button class="ghost" data-qimp="1">Restore backup</button><input type="file" id="qfile" accept="application/json,.json" hidden></div>'
   +'<p class="mini" style="white-space:normal;margin:12px 0 8px">From SQE1 Ninja Dojo: in the Dojo, use Download backup or Copy backup, then bring it here. It merges with your Grove progress.</p>'
   +'<div class="row"><button class="ghost" data-qimp="1">Import Dojo file</button><button class="ghost" data-qdojopaste="1">Paste Dojo backup</button></div>'
@@ -1764,7 +1764,7 @@ function quizShow(){
     const s=qSt(q.id);
     h+='<div class="box '+(item.correct?'hook':'ex')+'"><h3 class="px">'+(item.correct?'Correct':'Incorrect — the answer is '+q.correct)+'</h3>'+qParas(q.expl)
       +'<p class="mini" style="white-space:normal;margin:8px 0 0">'+esc(item.sched||'')+(s?' Box '+s.b+' of 5.':'')+'</p></div>'
-      +'<div class="row" style="margin-top:14px"><button class="go" data-act="qnext">'+(sess.infinite||qi+1<sess.total?'Next question':'See results')+'</button></div><p class="kbd">Keys: space for next, B to bookmark.</p>';
+      +'<div class="row" style="margin-top:14px"><button class="go" data-act="qnext">'+(sess.infinite||qi+1<sess.total?'Next question':'See results')+'</button><button class="ghost" data-act="qshare" data-id="'+esc(q.id)+'" title="Copy the question, answer and explanation as one image">⧉ Share</button></div><p class="kbd">Keys: space for next, B to bookmark, S to share.</p>';
   }else if(each){
     h+='<div class="row" style="margin-top:14px"><button class="go" data-act="qcheck"'+(item.picked?'':' disabled')+'>Check answer</button></div><p class="kbd">Keys: A–E to pick, Enter to check, B to bookmark.</p>';
   }else{
@@ -1820,10 +1820,80 @@ function finishQuiz(auto){
        +'<div class="rule" style="margin-top:8px">'+qParas(q.stem)+'</div>'
        +'<div class="qopts">'+'ABCDE'.split('').map(L=>'<div class="qopt'+(L===q.correct?' right':L===item.picked?' wrong':'')+'"><b>'+L+'.</b><span>'+esc(q.options[L])+'</span></div>').join('')+'</div>'
        +'<div class="box ex"><h3 class="px">Why '+q.correct+'</h3>'+qParas(q.expl)+'</div>'
-       +'<div class="row" style="margin-top:8px"><button class="ghost" data-act="qbmres" data-id="'+esc(q.id)+'">'+(isQBm(q.id)?'★ Bookmarked':'☆ Bookmark')+'</button></div></details>'}).join('')
+       +'<div class="row" style="margin-top:8px"><button class="ghost" data-act="qbmres" data-id="'+esc(q.id)+'">'+(isQBm(q.id)?'★ Bookmarked':'☆ Bookmark')+'</button><button class="ghost" data-act="qshare" data-id="'+esc(q.id)+'">⧉ Share</button></div></details>'}).join('')
      +'</div>':'<p class="lede" style="margin-top:16px">Nothing wrong. The grove approves.</p>')
    +'</div>';
   scrollTo(0,0);
+}
+/* ---- share a question as one image (question, answer, explanation) → clipboard ---- */
+function qShareCanvas(q){
+  const W=1080,P=56,IW=W-P*2,BODY='"Atkinson Hyperlegible",system-ui,sans-serif',PX='"Pixelify Sans","Silkscreen",system-ui,sans-serif';
+  const C={bg:'#173c2f',paper:'#fbfcf7',ink:'#1a2a22',soft:'#5b6b61',line:'#d6dccb',ok:'#2f7d4a',okbg:'#e3f1e6',gold:'#f2b134'};
+  const cv=document.createElement('canvas'),x=cv.getContext('2d');
+  const wrap=(t,font,w)=>{x.font=font;const out=[];String(t).split('\n').forEach(line=>{
+      const words=line.split(/\s+/).filter(Boolean);let cur='';
+      if(!words.length){out.push('');return}
+      words.forEach(wd=>{const tryL=cur?cur+' '+wd:wd;
+        if(x.measureText(tryL).width<=w){cur=tryL;return}
+        if(cur)out.push(cur);
+        while(x.measureText(wd).width>w){let k=wd.length;while(k>1&&x.measureText(wd.slice(0,k)).width>w)k--;out.push(wd.slice(0,k));wd=wd.slice(k)}
+        cur=wd});
+      out.push(cur)});return out};
+  const paras=t=>String(t||'').split(/\n{2,}/).map(s=>s.trim()).filter(Boolean);
+  const F={meta:'700 24px '+PX,body:'400 29px '+BODY,opt:'400 27px '+BODY,optB:'700 27px '+BODY,h:'700 30px '+PX,ex:'400 27px '+BODY,foot:'700 20px '+PX};
+  const LH={body:40,opt:36,ex:37};
+  /* layout once to measure, then draw */
+  const ops=[];let y=0;
+  const text=(lines,font,lh,col,dx)=>{lines.forEach(l=>{ops.push({t:'text',s:l,font,col,x:P+(dx||0),y:y+lh*0.75});y+=lh})};
+  y=P;
+  const meta=[q.paper,QSHORT[q.subject]||q.subject,q.mockName+' Q'+q.n].filter(Boolean).join(' · ');
+  ops.push({t:'band'});y+=6;
+  text(wrap(meta,F.meta,IW),F.meta,32,C.soft);y+=14;
+  paras(q.stem).forEach((p,i)=>{if(i)y+=14;text(wrap(p,F.body,IW),F.body,LH.body,C.ink)});
+  y+=26;
+  'ABCDE'.split('').forEach(L=>{if(q.options[L]==null)return;
+    const right=L===q.correct,lines=wrap(q.options[L],right?F.optB:F.opt,IW-(right?140:96)),h=lines.length*LH.opt+24;
+    ops.push({t:'opt',y,h,right,L});const y0=y;y+=12;
+    lines.forEach(l=>{ops.push({t:'text',s:l,font:right?F.optB:F.opt,col:C.ink,x:P+76,y:y+LH.opt*0.75});y+=LH.opt});
+    y=y0+h+10});
+  y+=18;
+  const exY=y;y+=26;
+  text(['Answer: '+q.correct],F.h,40,C.ok,26);y+=8;
+  paras(q.expl).forEach((p,i)=>{if(i)y+=12;text(wrap(p,F.ex,IW-52),F.ex,LH.ex,C.ink,26)});
+  y+=24;ops.push({t:'exbox',y:exY,h:y-exY});
+  y+=28;ops.push({t:'foot',y});y+=P;
+  const H=Math.ceil(y);cv.width=W;cv.height=H;
+  x.fillStyle=C.bg;x.fillRect(0,0,W,H);
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)};
+  rr(24,24,W-48,H-48-40,22);x.fillStyle=C.paper;x.fill();
+  /* boxes first, text on top */
+  ops.forEach(o=>{
+    if(o.t==='opt'){rr(P,o.y,IW,o.h,14);x.fillStyle=o.right?C.okbg:'#fff';x.fill();x.lineWidth=o.right?4:2;x.strokeStyle=o.right?C.ok:C.line;x.stroke();
+      x.font='700 27px '+BODY;x.fillStyle=o.right?C.ok:C.soft;x.fillText(o.L+'.',P+20,o.y+12+LH.opt*0.75);
+      if(o.right){x.beginPath();x.arc(P+IW-34,o.y+12+LH.opt*0.5,15,0,Math.PI*2);x.fillStyle=C.ok;x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.moveTo(P+IW-41,o.y+12+LH.opt*0.5);x.lineTo(P+IW-36,o.y+17+LH.opt*0.5);x.lineTo(P+IW-27,o.y+6+LH.opt*0.5);x.stroke()}}
+    if(o.t==='exbox'){rr(P,o.y,IW,o.h,16);x.fillStyle='#eef3e6';x.fill();x.fillStyle=C.ok;x.fillRect(P,o.y+10,6,o.h-20)}
+    if(o.t==='band'){x.fillStyle=C.gold;x.fillRect(P,P-10,90,6)}
+  });
+  ops.forEach(o=>{
+    if(o.t==='text'){x.font=o.font;x.fillStyle=o.col;x.fillText(o.s,o.x,o.y)}
+    if(o.t==='foot'){x.font=F.foot;x.fillStyle='#d7e8da';x.fillText('GROVE · SQE FLK1 & FLK2 recall',P-24,H-30)}
+  });
+  return cv;
+}
+async function shareQuestion(q){
+  if(!q){toast('Nothing to share');return}
+  const name='grove-'+String(q.id).replace(/[^a-z0-9_-]+/gi,'-')+'.png';
+  const make=async()=>{try{if(document.fonts&&document.fonts.load)await Promise.all([document.fonts.load('400 29px "Atkinson Hyperlegible"'),document.fonts.load('700 29px "Atkinson Hyperlegible"'),document.fonts.load('700 30px "Pixelify Sans"')])}catch(e){}
+    const cv=qShareCanvas(q);return await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error('blob')),'image/png'))};
+  /* Safari needs ClipboardItem to get a promise straight away, inside the tap */
+  if(navigator.clipboard&&window.ClipboardItem){
+    try{const blobP=make();await navigator.clipboard.write([new ClipboardItem({'image/png':blobP})]);toast('Question copied as an image');return}catch(e){}
+  }
+  let blob;try{blob=await make()}catch(e){toast('Could not make the image');return}
+  const file=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Clipboard blocked, so the image was downloaded');
 }
 function reportQuizQuestion(item){
   const q=item.quiz;
@@ -1852,7 +1922,7 @@ function renderBookmarks(){
        +'<div class="rule" style="margin-top:8px">'+qParas(q.stem)+'</div>'
        +'<div class="qopts">'+'ABCDE'.split('').map(L=>'<div class="qopt'+(L===q.correct?' right':'')+'"><b>'+L+'.</b><span>'+esc(q.options[L])+'</span></div>').join('')+'</div>'
        +'<div class="box hook"><h3 class="px">Answer '+q.correct+'</h3>'+qParas(q.expl)+'</div></details>'
-       +'<div class="row" style="gap:8px;margin-top:6px"><button class="ghost" data-bquiz="'+esc(q.id)+'">Quiz this one</button><button class="ghost" data-bqun="'+esc(q.id)+'">Remove bookmark</button></div></li>').join('')+'</ul>'
+       +'<div class="row" style="gap:8px;margin-top:6px"><button class="ghost" data-bquiz="'+esc(q.id)+'">Quiz this one</button><button class="ghost" data-bqun="'+esc(q.id)+'">Remove bookmark</button><button class="ghost" data-bqshare="'+esc(q.id)+'">⧉ Share</button></div></li>').join('')+'</ul>'
      :'');
 }
 function startCardDrill(ids){
@@ -1869,6 +1939,7 @@ document.getElementById('bookmarks').addEventListener('click',e=>{
   if(d.bclose){document.getElementById('bookmarks').classList.add('hidden');setupEl.classList.remove('hidden');renderSetup();scrollTo(0,0);return}
   if(d.bun){toggleBm(d.bun);renderBookmarks();return}
   if(d.bqun){toggleQBm(d.bqun);renderBookmarks();return}
+  if(d.bqshare){shareQuestion(QBYID[d.bqshare]);return}
   if(d.bedit){const c=BYID[d.bedit],li=b.closest('li');if(c&&li)textEditor(c,li,()=>renderBookmarks());return}
   if(d.bdrill){startCardDrill([d.bdrill]);return}
   if(d.bdrillall){startCardDrill(CARDS.filter(c=>isBm(c.id)).map(c=>c.id));return}
@@ -2067,6 +2138,7 @@ studyEl.onclick=e=>{
     if(a==='qguess'){item.guessed=!item.guessed;quizShow();return}
     if(a==='qflag'){item.flagged=!item.flagged;quizShow();return}
     if(a==='qreport'){reportQuizQuestion(item);return}
+    if(a==='qshare'){shareQuestion(QBYID[qb.dataset.id]||(item&&item.quiz));return}
     if(a==='qretrywrong'){const ids=Q.filter(x=>!x.correct&&(sess.endedEarly?x.checked:true)).map(x=>x.quiz.id);startQuiz(ids,'notyet');return}
     if(a==='qagain'){if(sess.srcIds)startQuiz(sess.srcIds,sess.style);else startQuiz();return}
     if(a==='qbookmarks'){sess=null;goHomeView();document.querySelector('[data-open=bookmarks]').click();return}
@@ -2113,6 +2185,7 @@ document.addEventListener('keydown',e=>{
     if('abcde'.includes(k)&&!item.checked){item.picked=k.toUpperCase();quizShow()}
     else if('12345'.includes(k)&&!item.checked){item.picked='ABCDE'[+k-1];quizShow()}
     else if(k==='b'){toggleQBm(item.quiz.id);quizShow()}
+    else if(k==='s'&&item.checked){shareQuestion(item.quiz)}
     else if(k==='enter'){e.preventDefault();if(sess.feedback==='each'&&!item.checked)quizCheck();else quizAdvance()}
     else if(k===' '){e.preventDefault();if(item.checked||sess.feedback==='end')quizAdvance()}
     return;
