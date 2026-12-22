@@ -3,7 +3,7 @@
 // Bump CACHE whenever any precached file changes, or installed users keep the old copy.
 // NOTE: no apple-touch-icon.png here — it is not in the Grove repo (404 live),
 // and one 404 makes cache.addAll() reject, killing the whole precache.
-const CACHE = 'grove-v16';
+const CACHE = 'grove-v17';
 const PRECACHE = [
   './',
   './index.html',
@@ -18,7 +18,8 @@ const PRECACHE = [
   './qbank4.js',
   './qbank5.js',
   './qbank6.js',
-  './qbank7.js'
+  './qbank7.js',
+  './qbank8.js'
 ];
 
 self.addEventListener('install', e => {
