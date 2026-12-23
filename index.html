@@ -404,7 +404,7 @@ details.disc{border-top:1px solid var(--line);padding:8px 0}details.disc>summary
     <div class="stats" id="stats"></div>
     <button class="themebtn" id="themeBtn" aria-label="Switch colour theme"></button>
   </div>
-  <div class="unlock"><span id="nextTxt">Loading your cards…</span><div class="meter"><i id="nextBar"></i></div><span class="save" id="saveTxt">Loading…</span></div>
+  <div class="unlock"><span id="nextTxt">Loading your cards…</span><div class="meter"><i id="nextBar"></i></div><span class="save" id="saveTxt">Loading…</span><button id="syncBtn" type="button" style="background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit;color:inherit;padding:2px 4px;flex:0 0 auto" title="Sync progress across phone and Mac">Sign in to sync</button></div>
 </header>
 <main>
   <div id="setup" class="dock">
@@ -1614,7 +1614,7 @@ function renderQuizCfg(){
   +'<p class="mini" style="white-space:normal">Professional Conduct questions sit in both papers; the Paper pick above narrows them.</p></details>'
   +'<details class="disc"><summary>Providers: '+c.providers.length+' of '+QPROVS.length+' selected</summary><div class="row" style="justify-content:flex-end"><button class="ghost" data-qallprov="1">All providers</button></div><div class="chips">'+QPROVS.map(p=>chip('qprov',p,p,provCount(p),c.providers.includes(p))).join('')+'</div></details>'
   +'<div class="row" style="margin-top:12px"><button class="tog" data-qbmonly="1" aria-pressed="'+!!c.bmOnly+'">★ Bookmarked only ('+Object.keys(S.qbm||{}).length+')</button></div>'
-  +'<details class="disc"><summary>Backup &amp; settings · Grove v13</summary><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, reported-question list) also syncs with your Grove progress. Download a backup, or restore one (a Grove restore replaces your quiz progress).</p>'
+  +'<details class="disc"><summary>Backup &amp; settings · Grove v15 (sync)</summary><div class="lbl">Backup</div><p class="mini" style="white-space:normal;margin:0 0 8px">Quiz progress (Leitner boxes, bookmarks, reported-question list) also syncs with your Grove progress. Download a backup, or restore one (a Grove restore replaces your quiz progress).</p>'
   +'<div class="row"><button class="ghost" data-qexp="1">Download quiz backup</button><button class="ghost" data-qimp="1">Restore backup</button><input type="file" id="qfile" accept="application/json,.json" hidden></div>'
   +'<p class="mini" style="white-space:normal;margin:12px 0 8px">From SQE1 Ninja Dojo: in the Dojo, use Download backup or Copy backup, then bring it here. It merges with your Grove progress.</p>'
   +'<div class="row"><button class="ghost" data-qimp="1">Import Dojo file</button><button class="ghost" data-qdojopaste="1">Paste Dojo backup</button></div>'
@@ -2325,6 +2325,152 @@ function renderAll(){renderStats();renderSetup()}
 if(!ui.sel.size)ui.sel=new Set(SECS);
 renderAll();
 renderStats();
+/* ---------- Grove account sync (Firebase Auth, Google) ----------
+   Signed out: localStorage only, Firebase SDK is not even loaded.
+   The SDK loads only when Joshua taps "Sign in to sync" (or on later
+   visits after he has signed in once on this device, to restore the
+   session). Only the allowlisted account syncs; anyone else who signs
+   in is signed straight back out and nothing is read or written.
+   Database rules additionally require auth + matching uid + the same
+   email, so the client check is not the security boundary. */
+(function(){
+const CFG={apiKey:"AIzaSyDgKS3_Wha1-qGNQBrs3I-hpYYRVgPpBBk",authDomain:"debate-era-ball-online.firebaseapp.com",databaseURL:"https://debate-era-ball-online-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"debate-era-ball-online",storageBucket:"debate-era-ball-online.firebasestorage.app",messagingSenderId:"628106620495",appId:"1:628106620495:web:e1f697d6d946b783ee843a"};
+const ALLOW_HASH='12098d97f325b1a8e73292384befc16f59cb4f2939f0d07289b87d0cbd174106';
+const btn=document.getElementById('syncBtn'), saveTxt=document.getElementById('saveTxt');
+const deviceId=(()=>{let d=null;try{d=localStorage.getItem('grove-device')}catch(e){}
+  if(!d){d='d'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('grove-device',d)}catch(e){}}return d})();
+let ref=null, user=null, pushTimer=null, lastPushedRev=0, applyingRemote=false;
+const setBtn=(t)=>{if(btn)btn.textContent=t};
+const setSave=(t)=>{if(saveTxt)saveTxt.textContent=t};
+
+function loadSdk(){
+  if(window.firebase&&firebase.auth&&firebase.database)return Promise.resolve();
+  const base='https://www.gstatic.com/firebasejs/10.14.1/';
+  const load=src=>new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el)});
+  return load(base+'firebase-app-compat.js')
+    .then(()=>Promise.all([load(base+'firebase-auth-compat.js'),load(base+'firebase-database-compat.js')]));
+}
+async function allowed(u){
+  if(!u||!u.email||!u.emailVerified)return false;
+  try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.email.trim().toLowerCase()));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')===ALLOW_HASH}catch(e){return false}
+}
+/* Merge remote progress into local S without losing either device's work. */
+function mergeState(r){
+  if(!r||r.v!==1)return false;
+  const before=JSON.stringify(S);
+  S.qz=S.qz||{};Object.entries(r.qz||{}).forEach(([id,rec])=>{S.qz[id]=mergeQRec(S.qz[id],rec)});
+  ['qbm','qflag','bm'].forEach(k=>{S[k]=S[k]||{};Object.keys(r[k]||{}).forEach(id=>{if(r[k][id])S[k][id]=1})});
+  S.qquar=S.qquar||{};Object.entries(r.qquar||{}).forEach(([id,v])=>{if(!S.qquar[id])S.qquar[id]=v});
+  S.qdaily=S.qdaily||{};Object.entries(r.qdaily||{}).forEach(([day,e])=>{
+    const cur=S.qdaily[day]=S.qdaily[day]||{};
+    Object.entries(e||{}).forEach(([k,v])=>{cur[k]=Math.max(+cur[k]||0,+v||0)})});
+  S.srs=S.srs||{};Object.entries(r.srs||{}).forEach(([id,a])=>{
+    const cur=S.srs[id];
+    if(!cur||(a[2]||0)>(cur[2]||0)||((a[2]||0)===(cur[2]||0)&&(a[1]||0)>(cur[1]||0)))
+      S.srs[id]=[a[0],a[1],Math.max(a[2]||0,cur?cur[2]||0:0),Math.max(a[3]||0,cur?cur[3]||0:0)]});
+  S.diff=S.diff||{};Object.entries(r.diff||{}).forEach(([id,d])=>{
+    const cur=S.diff[id]=S.diff[id]||{a:0,h:0,m:{},l:0};
+    cur.a=Math.max(cur.a||0,d.a||0);cur.h=Math.max(cur.h||0,d.h||0);cur.l=Math.max(cur.l||0,d.l||0);
+    Object.entries(d.m||{}).forEach(([k,v])=>{cur.m[k]=Math.max(cur.m[k]||0,v||0)})});
+  ['pts','sess','rev','streak'].forEach(k=>{S[k]=Math.max(+S[k]||0,+r[k]||0)});
+  if((r.last||'')>(S.last||''))S.last=r.last;
+  const seen=new Set((S.trees||[]).map(x=>JSON.stringify(x)));
+  (r.trees||[]).forEach(x=>{if(!seen.has(JSON.stringify(x)))(S.trees=S.trees||[]).push(x)});
+  if((r.t||0)>(S.t||0)){ /* card edits / custom content: newer device wins per entry */
+    ['ce','cu'].forEach(k=>{if(r[k])S[k]={...(S[k]||{}),...r[k]}});
+    if(r.dojoImport&&(!S.dojoImport||r.dojoImport.at>S.dojoImport.at))S.dojoImport=r.dojoImport;
+  }
+  S.t=Math.max(S.t||0,r.t||0);
+  return JSON.stringify(S)!==before;
+}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function schedulePush(){
+  if(!ref||applyingRemote)return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(()=>{
+    if(!ref)return;
+    const payload={v:1,t:S.t||Date.now(),device:deviceId,state:JSON.parse(JSON.stringify(S))};
+    lastPushedRev=payload.t;
+    ref.set(payload).then(()=>setSave('Synced to your account'))
+      .catch(()=>setSave('Saved in this browser (sync unavailable)'));
+  },800);
+}
+/* Hook every local save so progress pushes (debounced) once signed in. */
+const origPersist=persist;
+persist=function(){origPersist();schedulePush()};
+async function startSync(u){
+  user=u;
+  ref=firebase.database().ref('groveUsers/'+u.uid+'/progress');
+  setBtn('Synced ✓');btn.title='Signed in — tap to sign out';
+  try{
+    const snap=await ref.once('value'), remote=snap.val();
+    if(remote&&remote.state){
+      applyingRemote=true;
+      if(mergeState(remote.state)){saveLocal();applyEdits();renderAll()}
+      applyingRemote=false;
+    }
+    schedulePush(); /* push the merged union back so both devices converge */
+    ref.on('value',snap=>{
+      const v=snap.val();
+      if(!v||!v.state||v.device===deviceId)return; /* ignore our own echo */
+      applyingRemote=true;
+      if(mergeState(v.state)){saveLocal();applyEdits();renderAll();setSave('Synced to your account');schedulePush()}
+      applyingRemote=false;
+    });
+  }catch(e){setSave('Saved in this browser (sync unavailable)')}
+}
+async function initAuth(){
+  await loadSdk();
+  if(!firebase.apps.length)firebase.initializeApp(CFG);
+  const auth=firebase.auth();
+  auth.onAuthStateChanged(async u=>{
+    if(!u){ref=null;user=null;setBtn('Sign in to sync');return}
+    if(!(await allowed(u))){
+      /* Not Joshua: no read, no write, straight back out. */
+      try{localStorage.removeItem('grove-sync-enabled')}catch(e){}
+      setSave('Saved in this browser');
+      if(typeof toast==='function')toast('That account is not authorised for Grove sync');
+      auth.signOut();return;
+    }
+    try{localStorage.setItem('grove-sync-enabled','1')}catch(e){}
+    startSync(u);
+  });
+  return auth;
+}
+let authPromise=null;
+const ensureAuth=()=>authPromise||(authPromise=initAuth());
+if(btn)btn.addEventListener('click',async()=>{
+  try{
+    const auth=await ensureAuth();
+    if(auth.currentUser&&user){
+      try{localStorage.removeItem('grove-sync-enabled')}catch(e){}
+      if(ref)ref.off();ref=null;user=null;
+      await auth.signOut();setSave('Saved in this browser');setBtn('Sign in to sync');return;
+    }
+    setBtn('Signing in…');
+    const provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+    try{await auth.signInWithPopup(provider)}
+    catch(e){
+      if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))
+        await auth.signInWithRedirect(provider);
+      else throw e;
+    }
+  }catch(e){
+    setBtn('Sign in to sync');
+    if(typeof toast==='function')toast(e&&e.code==='auth/configuration-not-found'
+      ?'Sync is not set up yet (Firebase Auth not enabled)'
+      :'Sign-in failed — progress is still saved in this browser');
+  }
+});
+/* Returning device: restore the session so phone + Mac stay in sync
+   without tapping every time. First-time / signed-out visitors load
+   no Firebase code at all. */
+let enabled=false;try{enabled=localStorage.getItem('grove-sync-enabled')==='1'}catch(e){}
+if(enabled)ensureAuth().then(auth=>auth.getRedirectResult()).catch(()=>{});
+window.__groveSync={mergeState,allowed,schedulePush,get ref(){return ref},get user(){return user}};
+})();
 }
 </script>
 <script>// Preserve scroll through tap-caused DOM replacement only. A real scroll/drag cancels the pin,
