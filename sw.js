@@ -1,7 +1,7 @@
 // Grove offline service worker: keeps the whole app available offline after the first visit.
 // Bump V whenever any file below changes. If a qbank file changed, set QV in index.html to the same value.
 // No apple-touch-icon.png here: it is not in the repo, and one 404 makes cache.addAll() reject.
-const V = '19';
+const V = '20';
 const CACHE = 'grove-v' + V;
 const BANKS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => './qbank' + n + '.js?v=' + V);
 const SHELL = ['./', './index.html', './tired.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];

@@ -1336,7 +1336,7 @@ const QPROVS=['QLTS','ReviseSQE','SRA','The100','BPP','ULaw'];
 const QINT={1:1,2:3,3:7,4:14,5:30};
 let QB=null,QBYID=null,QBPromise=null,QBError=null;
 /* Bump QV here and V in sw.js together whenever a qbank file changes. */
-const QV='19';
+const QV='20';
 const QBANK_FILES=['qbank1.js','qbank2.js','qbank3.js','qbank4.js','qbank5.js','qbank6.js','qbank7.js','qbank8.js'];
 function assembleQBank(){
   const meta=window.QBANK_META,parts=window.QBANK_PARTS;
@@ -1516,7 +1516,7 @@ function renderSettings(){
   +(S.dojoImport?'<p class="mini" style="margin:6px 0 0">Last import: '+esc(new Date(S.dojoImport.at).toLocaleDateString('en-GB'))+', '+S.dojoImport.done+' questions.</p>':'')
   +(quar.length?'<div class="lbl">Reported questions ('+quar.length+')</div><p class="mini" style="margin:0">Left out of every quiz until restored.</p><ul class="bml">'
     +quar.map(id=>{const q=QBYID[id],x=S.qquar[id];return '<li><div class="t">'+esc(QSHORT[q.subject]||q.subject)+' · '+esc(q.mockName)+' Q'+q.n+'</div><div class="mini">'+esc(q.stem.split(/\n{2,}/).slice(-1)[0].slice(0,160))+(x&&x.reason&&x.reason!=='Reported'?'<br>You said: '+esc(x.reason):'')+'</div><button class="ghost" style="margin-top:8px" data-qrestore="'+esc(id)+'">Restore</button></li>'}).join('')+'</ul>':'')
-  +'<p class="mini" style="margin-top:22px">Grove v16 · '+CARDS.length+' cards'+(QB?' · '+QB.length.toLocaleString('en-GB')+' questions':'')+'</p>';
+  +'<p class="mini" style="margin-top:22px">Grove v16.1 · '+CARDS.length+' cards'+(QB?' · '+QB.length.toLocaleString('en-GB')+' questions':'')+'</p>';
 }
 function cfgClick(e){
   const b=e.target.closest('button');if(!b)return;const c=ui.q,d=b.dataset;
