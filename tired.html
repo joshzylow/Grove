@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#173c2f,#1b1426);--bg2:light-dark(#e2e8d8,#271d36);--card:light-dark(#fbfcf7,#33274a);--ink:light-dark(#1a2a22,#f3ecff);--mute:light-dark(#5b6b61,#b5a8cc);--acc:light-dark(#22513f,#ffb38a);--accInk:light-dark(#fff,#2a1a10);--hi:light-dark(#b06d00,#ffb38a);--ok:light-dark(#2f7d4a,#8fe3c0);--bad:light-dark(#b42318,#ff8a8a);--line:light-dark(#d6dccb,#43355e);--okbg:light-dark(#e8f4ea,#173a30);--badbg:light-dark(#fbe9e7,#3d1d25);--gtx:light-dark(#2f6b1f,#9fd77a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light] .bar,:root[data-theme=light] .note,:root[data-theme=light] .ins,:root[data-theme=light] .prevbtn{color:#cfe3d2}:root[data-theme=light] .bar b{color:#fbfcf7}:root[data-theme=light] .bar button,:root[data-theme=light] .prevbtn{border-color:#ffffff55;color:#eaf3e3}:root[data-theme=light] .chips button{border-color:#ffffff55;color:#eaf3e3}:root[data-theme=light] .chips button.on{border-color:#8fe3c0;color:#8fe3c0}:root[data-theme=light] .chips .g{color:#b7e39a}:root[data-theme=light] .ask{color:#f2b134}:root[data-theme=light] .mdone h2{color:#8fe3c0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light] .bar,:root[data-theme=light] .note,:root[data-theme=light] .ins,:root[data-theme=light] .prevbtn{color:#cfe3d2}:root[data-theme=light] .bar b{color:#fbfcf7}:root[data-theme=light] .bar button,:root[data-theme=light] .prevbtn{border-color:#ffffff55;color:#eaf3e3}:root[data-theme=light] .ask{color:#f2b134}:root[data-theme=light] .mdone h2{color:#8fe3c0}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);overflow-anchor:none;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
@@ -28,7 +28,7 @@ body{min-height:100dvh;overscroll-behavior-y:none}
 input,textarea,select{font-size:max(16px,1em)!important}
 header{padding-top:calc(22px + env(safe-area-inset-top))}
 main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
-.stage{height:min(48dvh,420px);contain:layout}
+.stage{height:clamp(230px,36dvh,380px);contain:layout}
 button{touch-action:manipulation}
 .card,.card *{touch-action:pan-y}
 .card{overflow:hidden}
@@ -39,11 +39,12 @@ button{touch-action:manipulation}
 @media(max-width:600px){header{padding-top:calc(14px + env(safe-area-inset-top))}header h1{font-size:30px}.tabs button{min-height:44px}}
 
 
-h1{color:light-dark(#173c2f,#f2ead8)}
+h1{color:light-dark(#fbfcf7,#f2ead8)}
+.sheet h2{color:var(--ink)}
 .chips{flex-wrap:wrap;overflow:visible}
 .chips .g{color:light-dark(#1f4d14,#c9f2a8)}
 .card,.swipe{min-height:0}
-.btns{position:sticky;bottom:8px}
+.btns{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6}.bF,.bT{background:var(--card)}.pbtn{min-height:44px}
 </style>
 </head>
 <body>
@@ -56,7 +57,7 @@ header{background:light-dark(linear-gradient(#173c2f,#22513f),linear-gradient(#1
 .stars{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 50% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 60%,#fff,transparent),radial-gradient(1px 1px at 10% 75%,#fff,transparent),radial-gradient(1px 1px at 40% 55%,#ddd,transparent);opacity:.6}
 header h1{font-size:36px;position:relative}
 .hrow{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.themebtn{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:2px solid #fbfcf7;background:#fbfcf7;color:#173c2f;box-shadow:0 2px 8px rgba(0,0,0,.35);margin-right:84px;position:relative;z-index:3}.themebtn svg{width:22px;height:22px;display:block}:root[data-theme=dark] .themebtn{background:#1b1426;color:#ffb38a;border-color:#ffb38a}
+.themebtn{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:2px solid #fbfcf7;background:#fbfcf7;color:#173c2f;box-shadow:0 2px 8px rgba(0,0,0,.35);position:relative;z-index:3}.themebtn svg{width:22px;height:22px;display:block}:root[data-theme=dark] .themebtn{background:#1b1426;color:#ffb38a;border-color:#ffb38a}
 .back{position:relative;display:inline-flex;align-items:center;min-height:44px;color:light-dark(#f2b134,#ffb38a);font-weight:800;text-decoration:none}
 header p{margin:4px 0 0;color:light-dark(#b9d3bf,#b5a8cc);position:relative;max-width:30ch}
 .tabs{display:flex;gap:6px;margin-top:16px;position:relative}
@@ -76,7 +77,7 @@ header p{margin:4px 0 0;color:light-dark(#b9d3bf,#b5a8cc);position:relative;max-
   <div class="wrap">
     <div class="hrow"><a class="back" href="./">← Grove</a><button class="themebtn" id="themeBtn" aria-label="Switch colour theme"></button></div>
     <h1>Tired mode</h1>
-    <p>Low-effort SQE1 revision from your FLK1 and FLK2 memorisation docs and question bank.</p>
+    <p>Swipe, spot the trap, match pairs.</p>
     <div class="tabs" role="tablist">
       <button role="tab" id="t-swipe" aria-selected="true">Swipe</button>
       <button role="tab" id="t-trap" aria-selected="false">Trap</button>
@@ -93,7 +94,7 @@ header p{margin:4px 0 0;color:light-dark(#b9d3bf,#b5a8cc);position:relative;max-
 <style>
 main{padding-bottom:40px}
 .pane[hidden]{display:none}
-.stage{position:relative;height:min(58vh,420px);margin-top:8px;contain:layout}
+.stage{position:relative;height:clamp(230px,36dvh,380px);margin-top:8px;contain:layout}
 .card{position:absolute;inset:0;background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column;justify-content:center;border:2px solid var(--line);touch-action:none;user-select:none;box-shadow:0 18px 40px light-dark(#1a2a2222,#0006);transition:transform .25s,opacity .25s}
 .card *{touch-action:none}
 .card.drag{transition:none}
@@ -170,27 +171,27 @@ main{padding-bottom:40px}
 .sheet{background:var(--bg2);width:100%;max-height:80vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 16px 28px;max-width:640px;margin:0 auto}
 .sheet h2{font-size:26px;margin-bottom:8px}
 .mi{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.mi b{display:block}.mi span{color:var(--mute)}
-.row{display:flex;gap:8px;margin-top:14px}.row button{flex:1;min-height:48px;border-radius:14px;border:2px solid var(--line);font-weight:800}
+.row{display:flex;gap:8px;margin-top:14px}.row{flex-wrap:wrap}.row button:disabled{opacity:.45}.row button{flex:1 1 auto;padding:0 10px;min-height:48px;border-radius:14px;border:2px solid var(--line);font-weight:800}
 .row .pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
 
 /* selected-state contrast audit: full fill + tick, both themes.
    Subject chips previously had only a green border/tint, and in light mode
    sat as muted text directly on the dark pine background. */
 .chips button{background:light-dark(#fbfcf7,#271d36);border:2px solid color-mix(in srgb,var(--ink) 35%,var(--line));color:light-dark(#44544a,#b5a8cc);font-weight:700}
-.chips button::before{content:"\25CB "}
+
 .chips button.on{background:light-dark(#f2b134,#ffb38a);border-color:light-dark(#f2b134,#ffb38a);color:#2a1a10;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 45%,transparent)}
-.chips button.on::before{content:"\2713 "}
+.chips button.on::before{content:"\2713\00a0"}
 .chips .g{border-color:#70ad47;color:light-dark(#2f6b1f,#9fd77a)}
 .chips .g.on{background:#70ad47;color:#10200a;border-color:#70ad47}
 .tabs button[aria-selected=true]{font-weight:900;box-shadow:inset 0 0 0 2px #2a1a10}
 .tile{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
 .tile.sel{background:light-dark(#d7e8da,#4a3566);border-color:var(--acc);color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc),0 4px 14px rgba(0,0,0,.25)}
 </style>
-<div class="dlg" id="dlg" hidden><div class="sheet">
+<div class="dlg" id="dlg" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="Errors">
   <h2>Errors</h2>
-  <p class="ins">Copy gives tab-separated front/back lines, ready to import into Anki.</p>
+  <p class="ins">Get one right in Swipe these and it leaves the list. Copy is ready to paste into Anki.</p>
   <div id="mList"></div>
-  <div class="row"><button class="pri" id="copy">Copy</button><button id="clear">Clear</button><button id="close">Close</button></div>
+  <div class="row"><button class="pri" id="redo">Swipe these</button><button id="copy">Copy</button><button id="clear">Clear</button><button id="close">Close</button></div>
 </div></div>
 </main>
 
@@ -439,19 +440,20 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(
 const store={get(k,d){try{const v=localStorage.getItem('tm_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('tm_'+k,JSON.stringify(v))}catch(e){}}};
 const dkey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 
-let S=Object.assign({mode:'swipe',subs:Object.keys(SUBJ),green:false},window.claude?.hot?.data||{});
+let S=Object.assign({mode:'swipe',subs:Object.keys(SUBJ),green:false},store.get('prefs',{}));
+S.subs=S.subs.filter(k=>SUBJ[k]);if(!S.subs.length)S.subs=Object.keys(SUBJ);if(!['swipe','trap','match'].includes(S.mode))S.mode='swipe';
+const savePrefs=()=>store.set('prefs',S);
 let errors=store.get('errors',[]);
 let day=store.get('day',{d:dkey(),n:0});if(day.d!==dkey())day={d:dkey(),n:0};
 let streak=0;
-window.claude?.hot?.snapshot?.(()=>({mode:S.mode,subs:S.subs,green:S.green}));
 
 const stat=()=>{$('today').textContent=day.n;$('streak').textContent=streak;$('missN').textContent=errors.length};
-const tick=ok=>{day.n++;store.set('day',day);streak=ok?streak+1:0;stat()};
+const tick=ok=>{if(day.d!==dkey())day={d:dkey(),n:0};day.n++;store.set('day',day);streak=ok?streak+1:0;stat()};
 const miss=(f,b)=>{if(!errors.some(m=>m.f===f)){errors.push({f,b});store.set('errors',errors)}stat()};
 const inSub=(x,g)=>S.subs.includes(x[0])&&(!S.green||!!x[g]);
 
 // chips
-const drawChips=()=>{$('chips').innerHTML=`<button data-k="green" class="g ${S.green?'on':''}">Green points</button>`+Object.entries(SUBJ).map(([k,v])=>`<button data-k="${k}" class="${S.subs.includes(k)?'on':''}">${v}</button>`).join('')};
+const drawChips=()=>{savePrefs();$('chips').innerHTML=`<button data-k="green" aria-pressed="${S.green}" class="g ${S.green?'on':''}">Green points</button>`+Object.entries(SUBJ).map(([k,v])=>`<button data-k="${k}" aria-pressed="${S.subs.includes(k)}" class="${S.subs.includes(k)?'on':''}">${v}</button>`).join('')};
 $('chips').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;
   if(k==='green'){S.green=!S.green;drawChips();reset();return}
   if(S.subs.length===Object.keys(SUBJ).length)S.subs=[k];
@@ -460,12 +462,12 @@ $('chips').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return
   drawChips();reset()});
 
 // tabs
-const go=m=>{S.mode=m;['swipe','trap','match'].forEach(x=>{$('p-'+x).hidden=x!==m;$('t-'+x).setAttribute('aria-selected',x===m)})};
+const go=m=>{S.mode=m;savePrefs();['swipe','trap','match'].forEach(x=>{$('p-'+x).hidden=x!==m;$('t-'+x).setAttribute('aria-selected',x===m)})};
 ['swipe','trap','match'].forEach(x=>$('t-'+x).addEventListener('click',()=>go(x)));
 
 // ---------- SWIPE ----------
-let sq=[],cur=null,busy=false;
-const nextSwipe=()=>{if(!sq.length)sq=shuf(SW.filter(x=>inSub(x,4)));cur=sq.pop();if(!cur){$('stage').innerHTML='<div class=card><div class=stmt>No green points in these subjects. Pick another subject.</div></div>';return}const nx=sq[sq.length-1];
+let sq=[],cur=null,busy=false,redo=false;
+const nextSwipe=()=>{if(!sq.length&&redo){redo=false;say('Errors done. Back to the full deck.')}if(!sq.length)sq=shuf(SW.filter(x=>inSub(x,4)));cur=sq.pop();if(!cur){$('stage').innerHTML='<div class=card><div class=stmt>No green points in these subjects. Pick another subject.</div></div>';return}const nx=sq[sq.length-1];
   $('stage').innerHTML=(nx?`<div class="card under"><span class="sub">${SUBJ[nx[0]]}</span><div class="stmt">${esc(nx[1])}</div></div>`:'')+
   `<div class="card" id="card"><span class="sub">${SUBJ[cur[0]]}${cur[4]?' · <i class=gb>green</i>':''}</span><span class="hint hT">TRUE</span><span class="hint hF">FALSE</span><div class="stmt">${esc(cur[1])}</div></div>`;
   busy=false;bindDrag($('card'))};
@@ -474,6 +476,7 @@ const showPrev=()=>{const p=prev,box=$('prevBox');box.innerHTML=`<b style="color
 $('sPrev').addEventListener('click',()=>{if(!prev)return;const box=$('prevBox');box.hidden=!box.hidden;if(!box.hidden)showPrev();$('sPrev').textContent=box.hidden?'Show last card’s explanation':'Hide explanation'});
 const answer=v=>{if(busy)return;busy=true;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();const ok=(v===!!cur[2]);tick(ok);prev={c:cur,ok};$('sPrev').disabled=false;if(!$('prevBox').hidden)showPrev();
   const c=$('card');c.style.transform=`translateX(${v?140:-140}%) rotate(${v?18:-18}deg)`;c.style.opacity=0;
+  if(ok&&redo){errors=errors.filter(m=>m.f!==cur[1]);store.set('errors',errors);stat()}
   if(!ok)miss(cur[1],(cur[2]?'TRUE. ':'FALSE. ')+cur[3]);
   const fb=document.createElement('div');fb.className='fb '+(ok?'ok':'bad');
   fb.innerHTML=`<h2>${ok?'Yep':'Nope'} — ${cur[2]?'true':'false'}</h2>${cur[3]?`<p>${esc(cur[3])}</p>`:''}<small>Added to Errors · tap to continue</small>`;
@@ -486,7 +489,12 @@ const bindDrag=c=>{let x0=null,dx=0;
   const up=()=>{if(x0===null)return;x0=null;c.classList.remove('drag');if(Math.abs(dx)>90)answer(dx>0);else{c.style.transform='';c.querySelectorAll('.hint').forEach(h=>h.style.opacity=0)}};
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)};
 $('sT').addEventListener('click',()=>answer(true));$('sF').addEventListener('click',()=>answer(false));
-addEventListener('keydown',e=>{if(S.mode!=='swipe')return;if(e.key==='ArrowRight')answer(true);if(e.key==='ArrowLeft')answer(false)});
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(!$('dlg').hidden){if(e.key==='Escape')$('dlg').hidden=true;return}
+  if(S.mode!=='swipe')return;const fb=$('stage').querySelector('.fb');
+  if(fb){if(['ArrowRight','ArrowLeft','Enter',' '].includes(e.key)){e.preventDefault();nextSwipe()}return}
+  if(e.key==='ArrowRight')answer(true);if(e.key==='ArrowLeft')answer(false)});
+const say=m=>{const n=document.querySelector('#p-swipe .note');n.textContent=m;setTimeout(()=>n.textContent='Swipe right for true, left for false. Wrong answers go to Errors.',3500)};
 
 // ---------- TRAP ----------
 let tq=[],tc=null;
@@ -527,14 +535,17 @@ document.querySelector('.grid').addEventListener('click',e=>{const t=e.target.cl
     [sel,t].forEach(x=>{x.classList.remove('sel');x.classList.add('shake');setTimeout(()=>x.classList.remove('shake'),400)});sel=null}});
 
 // ---------- MISSED ----------
-$('missBtn').addEventListener('click',()=>{$('mList').innerHTML=errors.length?errors.slice().reverse().map(m=>`<div class="mi"><b>${esc(m.f)}</b><span>${esc(m.b)}</span></div>`).join(''):'<p class="ins">Nothing yet. Nice.</p>';$('dlg').hidden=false});
+$('missBtn').addEventListener('click',()=>{$('mList').innerHTML=errors.length?errors.slice().reverse().map(m=>`<div class="mi"><b>${esc(m.f)}</b><span>${esc(m.b)}</span></div>`).join(''):'<p class="ins">Nothing yet. Nice.</p>';$('redo').disabled=!SW.some(x=>errors.some(m=>m.f===x[1]));$('dlg').hidden=false;$('close').focus()});
+$('redo').addEventListener('click',()=>{sq=shuf(SW.filter(x=>errors.some(m=>m.f===x[1])));redo=true;$('dlg').hidden=true;go('swipe');nextSwipe()});
 $('close').addEventListener('click',()=>$('dlg').hidden=true);
 $('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('dlg').hidden=true});
-$('clear').addEventListener('click',()=>{errors=[];store.set('errors',errors);stat();$('mList').innerHTML='<p class="ins">Cleared.</p>'});
+let sure=0;
+$('clear').addEventListener('click',()=>{if(errors.length&&Date.now()-sure>4000){sure=Date.now();$('clear').textContent='Sure?';setTimeout(()=>$('clear').textContent='Clear',4000);return}
+  $('clear').textContent='Clear';errors=[];store.set('errors',errors);stat();$('mList').innerHTML='<p class="ins">Cleared.</p>'});
 $('copy').addEventListener('click',async()=>{const txt=errors.map(m=>m.f.replace(/\t/g,' ')+'\t'+m.b.replace(/\t/g,' ')).join('\n');
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy',1500)});
 
-const reset=()=>{sq=[];tq=[];nextSwipe();nextTrap();nextMatch()};
+const reset=()=>{sq=[];redo=false;tq=[];nextSwipe();nextTrap();nextMatch()};
 drawChips();go(S.mode);reset();stat();
 }
 </script>
